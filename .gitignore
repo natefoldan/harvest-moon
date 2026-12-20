@@ -1,0 +1,19 @@
+# Copyrighted ROMs and emulator save files (NEVER commit or deploy)
+*.bin
+*.sfc
+*.smc
+*.fig
+*.swc
+*.srm
+*.sav
+*.state
+
+# Local AWS deployment config & secrets (bucket IDs, CloudFront IDs, Basic Auth credentials)
+aws/config.local.json
+aws/.tmp-*
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+node_modules/

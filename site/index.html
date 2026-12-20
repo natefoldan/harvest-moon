@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Harvest Moon (SNES) — Web Host</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect x='7' y='1' width='2' height='2' fill='%23558b2f'/%3E%3Crect x='5' y='2' width='2' height='2' fill='%237cb342'/%3E%3Crect x='9' y='2' width='2' height='2' fill='%237cb342'/%3E%3Crect x='6' y='3' width='4' height='2' fill='%238bc34a'/%3E%3Crect x='5' y='5' width='6' height='1' fill='%23ce93d8'/%3E%3Crect x='4' y='6' width='8' height='2' fill='%23ab47bc'/%3E%3Crect x='4' y='8' width='8' height='2' fill='%23f5f5f5'/%3E%3Crect x='5' y='10' width='6' height='2' fill='%23f5f5f5'/%3E%3Crect x='6' y='12' width='4' height='1' fill='%23e0e0e0'/%3E%3Crect x='7' y='13' width='2' height='2' fill='%23e0e0e0'/%3E%3Crect x='5' y='6' width='2' height='1' fill='%23e1bee7'/%3E%3Crect x='5' y='8' width='2' height='2' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css?v=20261220l" />
+</head>
+<body>
+  <div class="app-shell" id="app-shell">
+    <header class="topbar" id="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <h1>Harvest Moon <span class="sub">SNES</span></h1>
+        <span class="pad-badge" id="pad-badge" title="Turn on controller and press any button to activate">No Controller</span>
+      </div>
+
+      <div class="toolbar" id="toolbar" hidden>
+        <button id="btn-journal" type="button" title="Open Main Menu (TAB)">Menu (Tab)<span class="alert-dot" id="journal-alert-dot" hidden></span></button>
+        <button id="btn-map" type="button" title="Open Area Map (M)">Map (M)</button>
+        <button id="btn-options" type="button" title="Open Settings (ESC)">Settings (ESC)</button>
+        <button id="btn-pause" type="button" title="Pause / Resume emulator">Pause</button>
+        <button id="btn-quicksave" type="button" title="Quick Save to active slot (F5)">Quick Save (F5)</button>
+        <button id="btn-mute" type="button" title="Mute / Unmute audio">Mute</button>
+        <button id="btn-fullscreen" type="button" title="Enter true browser fullscreen">Fullscreen</button>
+      </div>
+    </header>
+
+    <main class="stage-wrap" id="stage-wrap">
+      <!-- Boot / Bring-Your-Own-ROM Card -->
+      <section class="loader-card" id="loader-card">
+        <div id="rom-picker-view">
+          <h2>Load Your SNES ROM</h2>
+          <p class="muted">
+            Select or drag-and-drop your <strong>Harvest Moon (USA)</strong> ROM
+            (<code>.bin</code>, <code>.sfc</code>, or <code>.smc</code>). It stays 100% local in your browser's
+            <code>IndexedDB</code> so you only need to pick it once.
+          </p>
+
+          <label class="dropzone" id="dropzone" for="rom-input">
+            <input id="rom-input" type="file" accept=".bin,.sfc,.smc,.fig,.swc" hidden />
+            <span class="dropzone-title">Drop ROM file here or click to browse</span>
+            <span class="dropzone-hint">Expected US MD5: <code>c9bf36a816b6d54aed79d43a6c45111a</code></span>
+          </label>
+        </div>
+
+        <div id="cached-rom-view" hidden>
+          <h2>ROM Ready in Browser Cache</h2>
+          <p class="muted" id="cached-rom-info"></p>
+          <div class="rom-warn-inline" id="cached-rom-warn" hidden>
+            Non-canonical ROM dump detected. Custom menus, portraits, or maps may not display correctly.
+          </div>
+          <div class="action-row">
+            <button class="primary" id="btn-continue-save" type="button" hidden>Continue Quick Save</button>
+            <button class="primary" id="btn-launch-cached" type="button">Launch Harvest Moon</button>
+            <button class="ghost" id="btn-clear-rom" type="button">Replace / Clear ROM</button>
+          </div>
+        </div>
+
+        <div id="rom-mismatch-view" class="rom-mismatch-view" hidden>
+          <div class="rom-mismatch-title">Unsupported ROM Version</div>
+          <p class="rom-mismatch-info" id="rom-mismatch-info"></p>
+          <p class="rom-mismatch-body">
+            This mod is built for <strong>Harvest Moon (USA, Rev 0)</strong>. Other regions (PAL / Japan), ROM hacks, or different SNES games may display garbled menus, portraits, or maps.
+          </p>
+          <div class="action-row">
+            <button class="primary" id="btn-mismatch-cancel" type="button">Choose Another ROM</button>
+            <button class="ghost" id="btn-mismatch-launch" type="button">Launch Anyway</button>
+          </div>
+        </div>
+
+        <p class="status-msg" id="loader-status" hidden></p>
+      </section>
+
+      <!-- Full-Viewport Game Stage -->
+      <section class="viewport" id="viewport" hidden>
+        <canvas id="game-canvas" tabindex="0"></canvas>
+
+        <!-- Quick Save / Load / System Toast -->
+        <div class="hm-toast" id="hm-toast" hidden></div>
+
+        <!-- Authentic SNES Pop-Up Overlay (Keybinds Submenu, Map, Main Menu, Day Summary) -->
+        <div class="hm-modal-backdrop" id="hm-modal-backdrop" hidden>
+          <!-- Keybinds Submenu Window -->
+          <div class="hm-window hm-keybinds-win" id="hm-keybinds-menu" role="dialog" aria-modal="true" aria-label="Keybinds" hidden>
+            <div class="hm-win-header">
+              <div class="hm-win-title" id="hm-keybinds-title"></div>
+              <div class="hm-win-sub" id="hm-keybinds-sub"></div>
+            </div>
+
+            <div class="hm-kb-cols-head">
+              <span id="hm-col-action"></span>
+              <span id="hm-col-key"></span>
+              <span id="hm-col-pad"></span>
+            </div>
+
+            <div class="hm-kb-rows" id="hm-kb-rows"></div>
+
+            <div class="hm-win-footer">
+              <button class="hm-menu-btn hm-footer-btn" id="hm-btn-kb-reset" type="button"></button>
+              <button class="hm-menu-btn hm-footer-btn" id="hm-btn-kb-back" type="button"></button>
+            </div>
+          </div>
+
+          <!-- Full-Screen Area Map Window (M) -->
+          <div class="hm-window hm-map-win" id="hm-map-menu" role="dialog" aria-modal="true" aria-label="Area Map" hidden>
+            <div class="hm-map-header">
+              <div class="hm-map-title" id="hm-map-title"></div>
+              <div class="hm-map-legend">
+                <span class="hm-leg-item"><span class="hm-dot dot-player"></span><span id="hm-leg-you"></span></span>
+                <span class="hm-leg-item"><span class="hm-dot dot-girl"></span><span id="hm-leg-girl"></span></span>
+                <span class="hm-leg-item"><span class="hm-dot dot-npc"></span><span id="hm-leg-npc"></span></span>
+                <span class="hm-leg-item"><span class="hm-dot dot-animal"></span><span id="hm-leg-animal"></span></span>
+              </div>
+              <button class="hm-menu-btn hm-map-close-btn" id="hm-btn-map-close" type="button"></button>
+            </div>
+
+            <div class="hm-map-body" id="hm-map-body">
+              <div class="hm-map-message" id="hm-map-message" hidden></div>
+              <div class="hm-map-frame" id="hm-map-frame">
+                <canvas id="hm-map-canvas"></canvas>
+                <div class="hm-pins-layer" id="hm-pins-layer"></div>
+                <div class="hm-map-tooltip" id="hm-map-tooltip" hidden></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tabbed Game Menu Window (TAB) -->
+          <div class="hm-window hm-journal-win" id="hm-journal-menu" role="dialog" aria-modal="true" aria-label="Game Menu" hidden>
+            <nav class="hm-tab-bar" role="tablist">
+              <div class="hm-tabs-group">
+                <button class="hm-tab-btn active" data-tab="tasks" id="hm-tab-tasks" role="tab" type="button"></button>
+                <button class="hm-tab-btn" data-tab="townsfolk" id="hm-tab-townsfolk" role="tab" type="button"></button>
+                <button class="hm-tab-btn" data-tab="player" id="hm-tab-player" role="tab" type="button"></button>
+                <button class="hm-tab-btn" data-tab="calendar" id="hm-tab-calendar" role="tab" type="button"></button>
+                <button class="hm-tab-btn" data-tab="farm" id="hm-tab-farm" role="tab" type="button"></button>
+                <button class="hm-tab-btn" data-tab="berries" id="hm-tab-berries" role="tab" type="button"></button>
+                <button class="hm-tab-btn" data-tab="achievements" id="hm-tab-achievements" role="tab" type="button"></button>
+                <button class="hm-tab-btn" data-tab="almanac" id="hm-tab-almanac" role="tab" type="button"></button>
+                <button class="hm-tab-btn" data-tab="settings" id="hm-tab-settings" role="tab" type="button"></button>
+                <button class="hm-tab-btn" data-tab="dev" id="hm-tab-dev" role="tab" type="button" hidden></button>
+              </div>
+              <button class="hm-menu-btn hm-map-close-btn" id="hm-btn-journal-close" type="button"></button>
+            </nav>
+
+            <!-- Journal Tab Panel (Active vs Past Notes Sub-Tabs) -->
+            <section class="hm-tab-panel" id="hm-panel-tasks">
+              <div class="hm-tasks-layout">
+                <aside class="hm-tasks-sidebar">
+                  <div class="hm-filter-bar hm-journal-subtabs">
+                    <button class="hm-filter-btn active" data-jsub="active" id="hm-jsub-active" type="button">Active</button>
+                    <button class="hm-filter-btn" data-jsub="past" id="hm-jsub-past" type="button">Past Notes</button>
+                  </div>
+                  <div class="hm-task-list hm-journal-buckets" id="hm-task-list"></div>
+                </aside>
+
+                <div class="hm-task-detail" id="hm-task-detail">
+                  <div class="hm-task-empty" id="hm-task-empty" hidden></div>
+                  <div class="hm-task-card" id="hm-task-card" hidden>
+                    <div class="hm-task-head">
+                      <div class="hm-journal-title-wrap">
+                        <div class="hm-task-title" id="hm-task-title"></div>
+                        <span class="hm-journal-loc" id="hm-journal-loc" hidden></span>
+                      </div>
+                      <span class="hm-status-badge" id="hm-task-status"></span>
+                    </div>
+                    <p class="hm-task-desc" id="hm-task-desc"></p>
+                    <div class="hm-turnin-banner" id="hm-turnin-banner" hidden>
+                      <span class="hm-turnin-tag" id="hm-turnin-tag">NOTE</span>
+                      <span id="hm-turnin-text"></span>
+                    </div>
+                    <div class="hm-hint-wrap" id="hm-hint-wrap" hidden>
+                      <button class="hm-hint-toggle-btn" id="hm-btn-toggle-hint" type="button">Show Hint</button>
+                      <p class="hm-hint-reveal" id="hm-hint-text" hidden></p>
+                    </div>
+                    <div class="hm-steps-label" id="hm-steps-label" hidden></div>
+                    <ul class="hm-step-list" id="hm-step-list" hidden></ul>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Calendar Tab Panel (Full Month, Festivals, Weather, Clock & Forecast) -->
+            <section class="hm-tab-panel hm-cal-panel" id="hm-panel-calendar" hidden>
+              <div class="hm-cal-status-strip">
+                <div class="hm-cal-stat-box">
+                  <span class="hm-cal-stat-label">Today</span>
+                  <span class="hm-cal-stat-val" id="hm-cal-today">—</span>
+                </div>
+                <div class="hm-cal-stat-box">
+                  <span class="hm-cal-stat-label">Time</span>
+                  <span class="hm-cal-stat-val" id="hm-cal-clock">—</span>
+                </div>
+                <div class="hm-cal-stat-box">
+                  <span class="hm-cal-stat-label">Weather</span>
+                  <span class="hm-cal-stat-val" id="hm-cal-weather">—</span>
+                </div>
+                <div class="hm-cal-stat-box">
+                  <span class="hm-cal-stat-label">Tomorrow</span>
+                  <span class="hm-cal-stat-val" id="hm-cal-forecast">—</span>
+                </div>
+              </div>
+
+              <div class="hm-cal-body">
+                <div class="hm-cal-month-col">
+                  <div class="hm-cal-nav">
+                    <button class="hm-cal-nav-btn" id="hm-cal-prev" type="button" aria-label="Previous Season">‹</button>
+                    <div class="hm-cal-month-title" id="hm-cal-month-title">Year 1 · Spring</div>
+                    <button class="hm-cal-nav-btn" id="hm-cal-next" type="button" aria-label="Next Season">›</button>
+                    <button class="hm-cal-today-btn" id="hm-cal-go-today" type="button">Today</button>
+                  </div>
+                  <div class="hm-cal-weekdays" id="hm-cal-weekdays"></div>
+                  <div class="hm-cal-grid" id="hm-cal-grid" role="grid" aria-label="Season Calendar"></div>
+                </div>
+
+                <aside class="hm-cal-detail-card" id="hm-cal-detail">
+                  <div class="hm-cal-detail-head">
+                    <span class="hm-cal-detail-date" id="hm-cal-detail-date">Select a day</span>
+                    <span class="hm-status-badge" id="hm-cal-detail-badge" hidden></span>
+                  </div>
+                  <div class="hm-cal-detail-sub" id="hm-cal-detail-sub"></div>
+                  <div class="hm-cal-detail-weather" id="hm-cal-detail-weather" hidden></div>
+                  <div class="hm-cal-events-list" id="hm-cal-events-list"></div>
+                  <div class="hm-cal-shop-note" id="hm-cal-shop-note"></div>
+                </aside>
+              </div>
+            </section>
+
+            <!-- Power Berries Tab Panel -->
+            <section class="hm-tab-panel hm-berries-panel" id="hm-panel-berries" hidden>
+              <div class="hm-berries-header">
+                <div class="hm-berries-title" id="hm-berries-title"></div>
+                <span class="hm-berries-count" id="hm-berries-count">0 / 10</span>
+              </div>
+
+              <div class="hm-berries-grid" id="hm-berries-grid" role="grid" aria-label="Power Berries"></div>
+
+              <div class="hm-berry-hint-box" id="hm-berry-hint-box">
+                <div class="hm-berry-hint-head">
+                  <span class="hm-berry-hint-title" id="hm-berry-hint-title">Hover or select a berry</span>
+                  <span class="hm-status-badge" id="hm-berry-hint-status" hidden></span>
+                </div>
+                <p class="hm-berry-hint-text" id="hm-berry-hint-text">
+                  Move the cursor over any Power Berry slot — or use the D-pad / Arrow keys — to view its spoiler-free clue.
+                </p>
+              </div>
+            </section>
+
+            <!-- Farm Overview Tab Panel (Read-Only Supplies, Owned Gear, Pets & Livestock) -->
+            <section class="hm-tab-panel hm-farm-panel" id="hm-panel-farm" hidden>
+              <div class="hm-farm-header">
+                <div id="hm-farm-title"></div>
+                <span class="hm-farm-sub">Visit the Tool Shed to swap stored tools</span>
+              </div>
+              <div class="hm-farm-scroll" id="hm-farm-scroll"></div>
+            </section>
+
+            <!-- Townsfolk Tab Panel (Bachelorettes + Key Villagers) -->
+            <section class="hm-tab-panel hm-townsfolk-panel" id="hm-panel-townsfolk" hidden>
+              <div class="hm-townsfolk-header">
+                <div id="hm-townsfolk-title"></div>
+                <span class="hm-farm-sub">Spoken &amp; Gifted reset daily at 6:00 AM</span>
+              </div>
+              <div class="hm-townsfolk-scroll" id="hm-townsfolk-scroll"></div>
+            </section>
+
+            <section class="hm-tab-panel hm-player-panel" id="hm-panel-player" hidden>
+              <div class="hm-player-layout">
+                <!-- Left Side: Ranch Master Ending Score & Full Game Stats -->
+                <div class="hm-stats-col">
+                  <div class="hm-score-header">
+                    <div class="hm-score-title-wrap">
+                      <span class="hm-score-label" id="hm-score-label"></span>
+                      <span class="hm-score-note" id="hm-score-overflow" hidden></span>
+                    </div>
+                    <span class="hm-score-value" id="hm-score-value">0 / 999</span>
+                  </div>
+                  <div class="hm-stats-scroll" id="hm-stats-scroll"></div>
+                </div>
+
+                <!-- Right Side: Player Sprite, Name, Stamina, 2 Held Tools & Held Item -->
+                <div class="hm-hero-col">
+                  <div class="hm-hero-identity">
+                    <div class="hm-hero-name" id="hm-hero-name"></div>
+                    <div class="hm-hero-date" id="hm-hero-date"></div>
+                  </div>
+
+                  <div class="hm-hero-portrait">
+                    <img class="hm-hero-sprite" id="hm-hero-sprite" alt="Player" />
+                  </div>
+
+                  <div class="hm-stam-block">
+                    <div class="hm-stam-row">
+                      <span class="hm-stam-label">STAMINA</span>
+                      <span class="hm-stam-nums" id="hm-stam-nums">100 / 100</span>
+                    </div>
+                    <div class="hm-stam-track">
+                      <div class="hm-stam-fill" id="hm-stam-fill"></div>
+                    </div>
+                    <div class="hm-exhaust-line" id="hm-exhaust-line" hidden></div>
+                  </div>
+
+                  <div class="hm-tools-row">
+                    <button class="hm-equip-slot equipped" id="hm-slot-equipped" type="button" title="Click to swap with Backpack tool">
+                      <span class="hm-slot-tag">EQUIPPED</span>
+                      <div class="hm-slot-art" id="hm-slot-equipped-art"></div>
+                      <span class="hm-slot-name" id="hm-slot-equipped-name">Empty</span>
+                      <span class="hm-slot-detail" id="hm-slot-equipped-detail"></span>
+                    </button>
+
+                    <button class="hm-swap-btn" id="hm-btn-swap-tools" type="button" title="Swap Equipped &amp; Backpack tools">⇄</button>
+
+                    <button class="hm-equip-slot" id="hm-slot-backpack" type="button" title="Click to equip this tool">
+                      <span class="hm-slot-tag">BACKPACK</span>
+                      <div class="hm-slot-art" id="hm-slot-backpack-art"></div>
+                      <span class="hm-slot-name" id="hm-slot-backpack-name">Empty</span>
+                      <span class="hm-slot-detail" id="hm-slot-backpack-detail"></span>
+                    </button>
+                  </div>
+
+                  <div class="hm-held-slot" id="hm-slot-held">
+                    <span class="hm-slot-tag">HELD ITEM</span>
+                    <div class="hm-held-content">
+                      <div class="hm-slot-art small" id="hm-slot-held-art"></div>
+                      <span class="hm-held-name" id="hm-slot-held-name">Empty Hands</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="hm-tab-panel hm-almanac-panel" id="hm-panel-almanac" hidden>
+              <div class="hm-almanac-header">
+                <div class="hm-almanac-head-left">
+                  <div id="hm-almanac-title"></div>
+                  <span class="hm-almanac-count" id="hm-almanac-count">0 / 50</span>
+                </div>
+                <div class="hm-almanac-filters">
+                  <button class="hm-alm-filter active" data-afilter="all" type="button">All</button>
+                  <button class="hm-alm-filter" data-afilter="found" type="button">Found</button>
+                  <button class="hm-alm-filter" data-afilter="missing" type="button">Missing</button>
+                </div>
+              </div>
+              <div class="hm-almanac-scroll" id="hm-almanac-scroll"></div>
+            </section>
+
+            <!-- Milestones Tab Panel (Compact Box Grid + Detail Bar) -->
+            <section class="hm-tab-panel hm-ach-panel" id="hm-panel-achievements" hidden>
+              <div class="hm-berries-header">
+                <div class="hm-berries-title" id="hm-ach-title"></div>
+                <span class="hm-berries-count" id="hm-ach-count">0 / 22</span>
+              </div>
+              <div class="hm-ach-grid-wrap">
+                <div class="hm-ach-grid" id="hm-ach-grid" role="grid" aria-label="Milestones"></div>
+              </div>
+              <div class="hm-berry-hint-box hm-ach-detail-box" id="hm-ach-detail-box">
+                <div class="hm-berry-hint-head">
+                  <span class="hm-berry-hint-title" id="hm-ach-detail-title">Hover or select a milestone</span>
+                  <span class="hm-status-badge" id="hm-ach-detail-status" hidden></span>
+                </div>
+                <p class="hm-berry-hint-text" id="hm-ach-detail-desc">
+                  Move over any box — or use the D-pad / Arrow keys — to see its details and progress.
+                </p>
+              </div>
+            </section>
+
+            <!-- Settings Tab Panel -->
+            <section class="hm-tab-panel hm-settings-panel" id="hm-panel-settings" hidden>
+              <div class="hm-farm-header">
+                <div id="hm-settings-title"></div>
+                <span class="hm-farm-sub">Press ESC anytime to open Settings</span>
+              </div>
+
+              <div class="hm-settings-scroll">
+                <section class="hm-alm-section">
+                  <div class="hm-alm-sec-head">
+                    <span class="hm-alm-sec-title">Gameplay &amp; Controls</span>
+                  </div>
+                  <div class="hm-settings-list">
+                    <div class="hm-setting-card">
+                      <div class="hm-setting-info">
+                        <span class="hm-setting-name">Controls &amp; Keybinds</span>
+                        <span class="hm-setting-desc">Customize keyboard keys and wireless controller buttons.</span>
+                      </div>
+                      <button class="hm-setting-btn" id="hm-btn-keybinds" type="button">Keybinds</button>
+                    </div>
+
+                    <div class="hm-setting-card">
+                      <div class="hm-setting-info">
+                        <span class="hm-setting-name">End-of-Day Summary</span>
+                        <span class="hm-setting-desc">Automatically show a morning summary of earnings, shipping, animal care, and highlights.</span>
+                      </div>
+                      <button class="hm-setting-toggle" id="hm-btn-summary-toggle" type="button">On</button>
+                    </div>
+
+                    <div class="hm-setting-card">
+                      <div class="hm-setting-info">
+                        <span class="hm-setting-name">Sprint Mode</span>
+                        <span class="hm-setting-desc">Choose whether Run/Cancel holds to sprint or toggles sprint on/off with one press.</span>
+                      </div>
+                      <button class="hm-setting-toggle" id="hm-btn-sprint-toggle" type="button">Hold</button>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="hm-alm-section">
+                  <div class="hm-alm-sec-head">
+                    <span class="hm-alm-sec-title">Audio</span>
+                  </div>
+                  <div class="hm-settings-list">
+                    <div class="hm-setting-card">
+                      <div class="hm-setting-info">
+                        <span class="hm-setting-name">Game Volume</span>
+                      </div>
+                      <div class="hm-slider-wrap">
+                        <input class="hm-volume-slider" id="hm-vol-master" type="range" min="0" max="100" step="5" value="100" />
+                        <span class="hm-slider-val" id="hm-vol-master-val">100%</span>
+                      </div>
+                    </div>
+
+                    <div class="hm-setting-card">
+                      <div class="hm-setting-info">
+                        <span class="hm-setting-name">Mute Music</span>
+                        <span class="hm-setting-desc">Silences background music while keeping sound effects (applies on next area change).</span>
+                      </div>
+                      <button class="hm-setting-toggle" id="hm-btn-music-mute" type="button">Off</button>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="hm-alm-section">
+                  <div class="hm-alm-sec-head">
+                    <span class="hm-alm-sec-title">Quick Saves (3 Slots)</span>
+                    <span class="hm-alm-sec-count">Press F5 to Quick Save · No Quick Load hotkey</span>
+                  </div>
+                  <div class="hm-qsave-grid" id="hm-qsave-grid"></div>
+                  <input id="hm-qsave-import-input" type="file" accept=".state,.sav,.bin,application/octet-stream" hidden />
+                </section>
+              </div>
+            </section>
+
+            <!-- Dev Tab Panel (Live WRAM Test Utilities) -->
+            <section class="hm-tab-panel hm-dev-panel" id="hm-panel-dev" hidden>
+              <div class="hm-farm-header">
+                <div id="hm-dev-title"></div>
+                <span class="hm-farm-sub">Live WRAM test controls · Re-enter Barn/Coop to see new animals</span>
+              </div>
+              <div class="hm-dev-scroll" id="hm-dev-scroll"></div>
+            </section>
+          </div>
+
+          <!-- End-of-Day (Morning Tally) Summary Popup -->
+          <div class="hm-window hm-summary-win" id="hm-summary-menu" role="dialog" aria-modal="true" aria-label="End of Day Summary" hidden>
+            <div class="hm-win-header hm-summary-header">
+              <div class="hm-win-title" id="hm-summary-title"></div>
+              <div class="hm-summary-dates" id="hm-summary-dates"></div>
+            </div>
+            <div class="hm-summary-scroll" id="hm-summary-body"></div>
+            <div class="hm-win-footer hm-summary-footer">
+              <span class="hm-summary-hint">Enter / Space / A / B to begin the new day</span>
+              <button class="hm-menu-btn hm-footer-btn" id="hm-btn-summary-ok" type="button"></button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="./app.js?v=20261220l"></script>
+</body>
+</html>
