@@ -8,7 +8,9 @@ import {
   loadQuickState,
   deleteQuickState,
   listQuickStates,
-} from './storage.js?v=20261220l';
+  clearAllQuickStates,
+  wipeAllStorage,
+} from './storage.js?v=20261220n';
 import { WramBridge } from './memory-map.js?v=20261220l';
 import { RomUiKit } from './rom-ui.js?v=20261220l';
 import { SnesMapRenderer } from './map-renderer.js?v=20261220l';
@@ -96,6 +98,8 @@ const els = {
   btnMusicMute: document.getElementById('hm-btn-music-mute'),
   qsaveGrid: document.getElementById('hm-qsave-grid'),
   qsaveImportInput: document.getElementById('hm-qsave-import-input'),
+  btnResetProgress: document.getElementById('hm-btn-reset-progress'),
+  btnWipeAll: document.getElementById('hm-btn-wipe-all'),
 
   summaryMenu: document.getElementById('hm-summary-menu'),
   summaryTitle: document.getElementById('hm-summary-title'),
@@ -727,6 +731,7 @@ function renderSettingsView() {
   els.btnMusicMute.classList.toggle('on', musicMuted);
   els.btnMusicMute.classList.toggle('off', !musicMuted);
 
+  syncDangerButtonsUI();
   renderQuickSaveSlotsUI();
 }
 
@@ -2545,6 +2550,7 @@ function openDaySummary(summary) {
   els.btnOptions.classList.remove('active');
   els.btnMap.classList.remove('active');
   els.btnJournal.classList.remove('active');
+  clearDangerConfirm();
   els.btnSummaryOk.focus();
 }
 
@@ -2560,6 +2566,7 @@ function closeMenus() {
   els.btnOptions.classList.remove('active');
   els.btnMap.classList.remove('active');
   els.btnJournal.classList.remove('active');
+  clearDangerConfirm();
 
   if (emulator && !pausedBeforeMenu && isPaused) {
     emulator.resume();
@@ -3036,6 +3043,135 @@ els.btnMusicMute.addEventListener('click', () => {
       : 'Mute Music: Off (music resumes on next area change)',
   );
 });
+
+const PROGRESS_STORAGE_KEYS = [
+  'hm_snes_achievements_v1',
+  'hm_snes_almanac_v1',
+  'hm_snes_flavor_stats_v1',
+  'hm_snes_power_berries_v1',
+  'hm_snes_journal_v2',
+  'hm_snes_tasks_v1',
+  'hm_snes_townsfolk_daily_v1',
+  'hm_snes_active_qslot_v1',
+];
+
+let pendingDangerAction = null; // 'progress' | 'all' | null
+let pendingDangerTimer = null;
+
+function clearDangerConfirm() {
+  pendingDangerAction = null;
+  if (pendingDangerTimer) {
+    clearTimeout(pendingDangerTimer);
+    pendingDangerTimer = null;
+  }
+  syncDangerButtonsUI();
+}
+
+function syncDangerButtonsUI() {
+  if (els.btnResetProgress) {
+    const armed = pendingDangerAction === 'progress';
+    els.btnResetProgress.textContent = armed ? 'Confirm Reset?' : 'Reset Progress';
+    els.btnResetProgress.classList.toggle('confirm', armed);
+  }
+  if (els.btnWipeAll) {
+    const armed = pendingDangerAction === 'all';
+    els.btnWipeAll.textContent = armed ? 'Confirm Wipe?' : 'Wipe All';
+    els.btnWipeAll.classList.toggle('confirm', armed);
+  }
+}
+
+function clearEmulatorSaveFiles() {
+  try {
+    const fs = emulator?.getEmscriptenFS?.();
+    if (!fs) return;
+    const saveDirs = [
+      '/home/web_user/retroarch/userdata/saves',
+      '/home/web_user/retroarch/userdata/saves/Snes9x',
+    ];
+    for (const dir of saveDirs) {
+      if (!fs.analyzePath?.(dir)?.exists) continue;
+      for (const entry of fs.readdir(dir)) {
+        if (entry === '.' || entry === '..') continue;
+        const full = `${dir}/${entry}`;
+        try {
+          if (fs.isFile(fs.stat(full).mode)) fs.unlink(full);
+        } catch {
+          // Ignore individual unlink failures
+        }
+      }
+    }
+  } catch {
+    // Ignore if emulator FS is unavailable
+  }
+}
+
+async function performResetProgress() {
+  clearDangerConfirm();
+  try {
+    clearEmulatorSaveFiles();
+    for (const key of PROGRESS_STORAGE_KEYS) {
+      try {
+        localStorage.removeItem(key);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+    await clearAllQuickStates();
+    try {
+      sessionStorage.setItem('hm_snes_auto_fresh', '1');
+    } catch {
+      // Ignore sessionStorage errors
+    }
+    window.location.reload();
+  } catch (err) {
+    console.error('Reset progress failed:', err);
+    showToast(`Reset failed: ${err.message}`, true);
+  }
+}
+
+async function performWipeAllData() {
+  clearDangerConfirm();
+  try {
+    clearEmulatorSaveFiles();
+    try {
+      const toRemove = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('hm_snes_')) toRemove.push(k);
+      }
+      for (const k of toRemove) localStorage.removeItem(k);
+    } catch {
+      // Ignore storage errors
+    }
+    try {
+      sessionStorage.removeItem('hm_snes_auto_fresh');
+    } catch {
+      // Ignore sessionStorage errors
+    }
+    await wipeAllStorage();
+    window.location.reload();
+  } catch (err) {
+    console.error('Wipe all data failed:', err);
+    showToast(`Wipe failed: ${err.message}`, true);
+  }
+}
+
+function armDangerButton(action) {
+  if (pendingDangerAction === action) {
+    if (action === 'progress') performResetProgress();
+    else performWipeAllData();
+    return;
+  }
+  clearDangerConfirm();
+  pendingDangerAction = action;
+  syncDangerButtonsUI();
+  pendingDangerTimer = setTimeout(() => {
+    clearDangerConfirm();
+  }, 4000);
+}
+
+els.btnResetProgress?.addEventListener('click', () => armDangerButton('progress'));
+els.btnWipeAll?.addEventListener('click', () => armDangerButton('all'));
 els.btnSummaryOk.addEventListener('click', () => closeMenus());
 els.btnKbBack.addEventListener('click', () => openJournalMenu('settings'));
 els.btnMapClose.addEventListener('click', () => closeMenus());
@@ -3117,6 +3253,19 @@ async function initStartupView() {
     activeRomRecord = cached;
     romUi.loadFromRom(cached.bytes);
     mapRenderer.loadFromRom(cached.bytes);
+    let autoFresh = false;
+    try {
+      if (sessionStorage.getItem('hm_snes_auto_fresh') === '1') {
+        sessionStorage.removeItem('hm_snes_auto_fresh');
+        autoFresh = true;
+      }
+    } catch {
+      // Ignore sessionStorage errors
+    }
+    if (autoFresh) {
+      await bootEmulator(cached, null);
+      return;
+    }
     showCachedView(cached);
   } else {
     showPickerView();
