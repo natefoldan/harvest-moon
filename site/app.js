@@ -53,7 +53,7 @@ import {
   eventCodeToRetroArchKey,
   formatRetroArchKey,
   formatGamepadBtn,
-} from './keybinds.js?v=20261220s';
+} from './keybinds.js?v=20261220t';
 
 const els = {
   appShell: document.getElementById('app-shell'),
@@ -464,6 +464,7 @@ let uiPadPrevMap = false;
 let uiPadPrevJournal = false;
 let uiPadPrevOpenJournal = false;
 let uiPadPrevOpenPlayer = false;
+let uiPadPrevToggleTarget = false;
 let uiPadNavPrev = { left: false, right: false, up: false, down: false, lb: false, rb: false, back: false };
 let lastRenderedMapMeta = null;
 let toastTimer = null;
@@ -2762,6 +2763,16 @@ window.addEventListener(
       return;
     }
 
+    const toggleTargetKey = bindings.keys.toggle_target || 't';
+    if (pressedRaKey && toggleTargetKey !== 'nul' && pressedRaKey === toggleTargetKey && menuState === 'closed') {
+      if (!e.repeat) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        toggleTileTarget();
+      }
+      return;
+    }
+
     // Sprint Mode = Toggle: tap Run/Cancel key once during free-walk to latch sprint on/off
     const runKey = bindings.keys.b || 'shift';
     if (
@@ -2867,6 +2878,7 @@ window.addEventListener(
     const journalKey = bindings.keys.journal || 'tab';
     const openJournalKey = bindings.keys.open_journal || 'j';
     const openPlayerKey = bindings.keys.open_player || 'c';
+    const toggleTargetKey = bindings.keys.toggle_target || 't';
     const runKey = bindings.keys.b || 'shift';
     const releasedRaKey = eventCodeToRetroArchKey(e.code);
     if (releasedRaKey) heldMoveKeys.delete(releasedRaKey);
@@ -2878,7 +2890,8 @@ window.addEventListener(
         (releasedRaKey === mapKey ||
           releasedRaKey === journalKey ||
           releasedRaKey === openJournalKey ||
-          releasedRaKey === openPlayerKey))
+          releasedRaKey === openPlayerKey ||
+          releasedRaKey === toggleTargetKey))
     ) {
       e.stopImmediatePropagation();
     }
@@ -2942,6 +2955,17 @@ function pollUiGamepadShortcut() {
           else openJournalMenu('player');
         }
         uiPadPrevOpenPlayer = isDown;
+      }
+    }
+
+    if (bindings.btns.toggle_target && bindings.btns.toggle_target !== 'nul') {
+      const idx = parseInt(bindings.btns.toggle_target, 10);
+      if (!Number.isNaN(idx)) {
+        const isDown = pads.some((p) => p.buttons[idx]?.pressed);
+        if (isDown && !uiPadPrevToggleTarget && menuState === 'closed') {
+          toggleTileTarget();
+        }
+        uiPadPrevToggleTarget = isDown;
       }
     }
 
@@ -3212,13 +3236,14 @@ els.btnHmSprintToggle.addEventListener('click', () => {
   renderSettingsView();
   showToast(sprintMode === 'toggle' ? 'Sprint Mode: Toggle (tap Run key)' : 'Sprint Mode: Hold (original)');
 });
-els.btnHmTargetToggle?.addEventListener('click', () => {
+function toggleTileTarget() {
   tileTargetEnabled = !tileTargetEnabled;
   saveTileTargetPref(tileTargetEnabled);
   if (!tileTargetEnabled) hideTileTargetOverlay();
   renderSettingsView();
   showToast(tileTargetEnabled ? 'Tile Targeting Square: On' : 'Tile Targeting Square: Off');
-});
+}
+els.btnHmTargetToggle?.addEventListener('click', toggleTileTarget);
 els.volMaster.addEventListener('input', () => {
   masterVolumePct = Number(els.volMaster.value);
   if (masterVolumePct > 0 && isMuted) {

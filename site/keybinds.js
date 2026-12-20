@@ -18,8 +18,9 @@ export const SNES_ACTIONS = [
   { id: 'select',  label: 'Select',          defaultKey: 'rshift', defaultBtn: '8'  },
   { id: 'map',          label: 'Area Map',        defaultKey: 'm',      defaultBtn: 'nul', isUiAction: true },
   { id: 'journal',      label: 'Main Menu',       defaultKey: 'tab',    defaultBtn: '9', isUiAction: true },
-  { id: 'open_journal', label: 'Journal',         defaultKey: 'j',      defaultBtn: 'nul', isUiAction: true },
-  { id: 'open_player',  label: 'Player',          defaultKey: 'c',      defaultBtn: 'nul', isUiAction: true },
+  { id: 'open_journal',  label: 'Journal',         defaultKey: 'j',      defaultBtn: 'nul', isUiAction: true },
+  { id: 'open_player',   label: 'Player',          defaultKey: 'c',      defaultBtn: 'nul', isUiAction: true },
+  { id: 'toggle_target', label: 'Tile Target',     defaultKey: 't',      defaultBtn: 'nul', isUiAction: true },
 ];
 
 // Map KeyboardEvent.code -> RetroArch retroarch.cfg key name
