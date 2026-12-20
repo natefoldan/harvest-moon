@@ -17,7 +17,7 @@ export const SNES_ACTIONS = [
   { id: 'start',   label: 'Start',           defaultKey: 'enter',  defaultBtn: '9'  },
   { id: 'select',  label: 'Select',          defaultKey: 'rshift', defaultBtn: '8'  },
   { id: 'map',          label: 'Area Map',        defaultKey: 'm',      defaultBtn: 'nul', isUiAction: true },
-  { id: 'journal',      label: 'Main Menu',       defaultKey: 'tab',    defaultBtn: 'nul', isUiAction: true },
+  { id: 'journal',      label: 'Main Menu',       defaultKey: 'tab',    defaultBtn: '9', isUiAction: true },
   { id: 'open_journal', label: 'Journal',         defaultKey: 'j',      defaultBtn: 'nul', isUiAction: true },
   { id: 'open_player',  label: 'Player',          defaultKey: 'c',      defaultBtn: 'nul', isUiAction: true },
 ];
@@ -177,7 +177,60 @@ export function saveBindings(bindings) {
   }
 }
 
-export function buildRetroArchInputConfig(bindings, padIndex = 0) {
+// Disable every RetroArch built-in menu and hotkey so players can never open
+// emulator UI (F1 Quick Menu, F5 Desktop Menu, F2-F4/F6-F12, Pause, Reset, etc.).
+export const RETROARCH_DISABLED_HOTKEYS = [
+  'input_menu_toggle',
+  'input_menu_toggle_btn',
+  'input_desktop_menu_toggle',
+  'input_exit_emulator',
+  'input_exit_emulator_btn',
+  'input_enable_hotkey',
+  'input_enable_hotkey_btn',
+  'input_save_state',
+  'input_save_state_btn',
+  'input_load_state',
+  'input_load_state_btn',
+  'input_state_slot_increase',
+  'input_state_slot_decrease',
+  'input_pause_toggle',
+  'input_reset',
+  'input_screenshot',
+  'input_toggle_fast_forward',
+  'input_hold_fast_forward',
+  'input_rewind',
+  'input_slowmotion',
+  'input_hold_slowmotion',
+  'input_frame_advance',
+  'input_audio_mute',
+  'input_volume_up',
+  'input_volume_down',
+  'input_toggle_fullscreen',
+  'input_grab_mouse_toggle',
+  'input_game_focus_toggle',
+  'input_shader_next',
+  'input_shader_prev',
+  'input_shader_toggle',
+  'input_cheat_toggle',
+  'input_cheat_index_plus',
+  'input_cheat_index_minus',
+  'input_osk_toggle',
+  'input_fps_toggle',
+  'input_overlay_next',
+  'input_netplay_game_watch',
+  'input_movie_record_toggle',
+  'input_recording_toggle',
+  'input_streaming_toggle',
+  'input_ai_service',
+  'input_send_debug_info',
+  'input_disk_eject_toggle',
+  'input_disk_next',
+  'input_disk_prev',
+  'input_turbo',
+  'input_runahead_toggle',
+];
+
+export function buildRetroArchInputConfig(bindings, padIndex = 0, opts = {}) {
   const cfg = {
     input_autodetect_enable: false,
     input_player1_joypad_index: padIndex,
@@ -186,13 +239,31 @@ export function buildRetroArchInputConfig(bindings, padIndex = 0) {
     input_player1_l_x_plus_axis: '+0',
     input_player1_l_y_minus_axis: '-1',
     input_player1_l_y_plus_axis: '+1',
+    input_menu_toggle_gamepad_combo: '0',
+    input_quit_gamepad_combo: '0',
+    menu_enable_widgets: false,
   };
+
+  for (const hk of RETROARCH_DISABLED_HOTKEYS) {
+    cfg[hk] = 'nul';
+  }
 
   for (const act of SNES_ACTIONS) {
     if (act.isUiAction) continue;
     cfg[`input_player1_${act.id}`] = bindings.keys[act.id] || 'nul';
     cfg[`input_player1_${act.id}_btn`] = bindings.btns[act.id] || 'nul';
   }
+
+  // Once in active gameplay, if Main Menu shares the controller Start button,
+  // suppress SNES Start on the pad so our custom Main Menu opens cleanly without
+  // the original status menu popping up underneath.
+  const journalBtn = bindings.btns.journal && bindings.btns.journal !== 'nul'
+    ? bindings.btns.journal
+    : (bindings.btns.start || '9');
+  if (opts.inGameplay && journalBtn === (bindings.btns.start || '9')) {
+    cfg.input_player1_start_btn = 'nul';
+  }
+
   return cfg;
 }
 
@@ -200,7 +271,7 @@ export function buildRetroArchInputConfig(bindings, padIndex = 0) {
  * Rewrites RetroArch's live retroarch.cfg in Emscripten FS and triggers _cmd_reload_config
  * so new keybinds take effect immediately with zero restart or lost progress.
  */
-export function applyBindingsLive(emulator, bindings, padIndex = 0) {
+export function applyBindingsLive(emulator, bindings, padIndex = 0, opts = {}) {
   if (!emulator) return false;
   try {
     const fs = emulator.getEmscriptenFS();
@@ -208,7 +279,7 @@ export function applyBindingsLive(emulator, bindings, padIndex = 0) {
     if (!fs || !mod) return false;
 
     const existing = fs.readFile(RETROARCH_CFG_PATH, { encoding: 'utf8' });
-    const updates = buildRetroArchInputConfig(bindings, padIndex);
+    const updates = buildRetroArchInputConfig(bindings, padIndex, opts);
     const lines = existing.split(/\r?\n/);
     const seen = new Set();
 

@@ -788,30 +788,45 @@ code {
 
 .hm-tile-target-box {
   position: absolute;
+  top: 0;
+  left: 0;
   box-sizing: border-box;
-  border: 2px solid rgba(255, 245, 157, 0.92);
-  border-radius: 2px;
-  background: rgba(255, 245, 157, 0.14);
-  box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.55),
-    inset 0 0 0 1px rgba(0, 0, 0, 0.3);
-}
-
-.hm-tile-target-box.aoe-square {
+  border: 0;
+  background: transparent;
+  opacity: 0.72;
+  will-change: transform;
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.75));
+  --c: rgba(255, 250, 205, 0.95);
+  --l: 22%;
+  --t: 2px;
   background-image:
-    linear-gradient(to right, rgba(255, 245, 157, 0.45) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 245, 157, 0.45) 1px, transparent 1px);
-  background-size: 33.3333% 33.3333%;
+    linear-gradient(to right, var(--c) var(--l), transparent var(--l)),
+    linear-gradient(to bottom, var(--c) var(--l), transparent var(--l)),
+    linear-gradient(to left, var(--c) var(--l), transparent var(--l)),
+    linear-gradient(to bottom, var(--c) var(--l), transparent var(--l)),
+    linear-gradient(to right, var(--c) var(--l), transparent var(--l)),
+    linear-gradient(to top, var(--c) var(--l), transparent var(--l)),
+    linear-gradient(to left, var(--c) var(--l), transparent var(--l)),
+    linear-gradient(to top, var(--c) var(--l), transparent var(--l));
+  background-size:
+    100% var(--t), var(--t) 100%,
+    100% var(--t), var(--t) 100%,
+    100% var(--t), var(--t) 100%,
+    100% var(--t), var(--t) 100%;
+  background-position:
+    left top, left top,
+    right top, right top,
+    left bottom, left bottom,
+    right bottom, right bottom;
+  background-repeat: no-repeat;
 }
 
-.hm-tile-target-box.aoe-line-h {
-  background-image: linear-gradient(to right, rgba(255, 245, 157, 0.45) 1px, transparent 1px);
-  background-size: 16.6667% 100%;
-}
-
+.hm-tile-target-box.aoe-square,
+.hm-tile-target-box.aoe-line-h,
 .hm-tile-target-box.aoe-line-v {
-  background-image: linear-gradient(to bottom, rgba(255, 245, 157, 0.45) 1px, transparent 1px);
-  background-size: 100% 16.6667%;
+  --l: 12%;
+  border: 1px dashed rgba(255, 250, 205, 0.42);
+  border-radius: 3px;
 }
 
 .alert-dot {

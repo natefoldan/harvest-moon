@@ -53,7 +53,7 @@ import {
   eventCodeToRetroArchKey,
   formatRetroArchKey,
   formatGamepadBtn,
-} from './keybinds.js?v=20261220l';
+} from './keybinds.js?v=20261220s';
 
 const els = {
   appShell: document.getElementById('app-shell'),
@@ -730,7 +730,7 @@ function pollGamepadForBind() {
         stopListening();
         bindings.btns[actionId] = String(idx);
         saveBindings(bindings);
-        applyBindingsLive(emulator, bindings, p.index);
+        applyBindingsLive(emulator, bindings, p.index, { inGameplay: hasEnteredGameplay });
         renderKeybindRows();
         return;
       }
@@ -2636,6 +2636,13 @@ window.addEventListener(
   (e) => {
     if (!emulator) return;
 
+    // Block all RetroArch / browser F-key menus except F5 (our Quick Save).
+    if (/^F([1-4]|6|7|8|9|10|11|12)$/.test(e.code)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
+
     // Track currently held movement keys for Always Sprint
     const moveRa = eventCodeToRetroArchKey(e.code);
     if (
@@ -2665,7 +2672,7 @@ window.addEventListener(
         stopListening();
         bindings.keys[actionId] = raKey;
         saveBindings(bindings);
-        applyBindingsLive(emulator, bindings, getActivePadIndex());
+        applyBindingsLive(emulator, bindings, getActivePadIndex(), { inGameplay: hasEnteredGameplay });
         renderStaticSnesMenuLabels();
         updateStartHintsOverlay();
         renderKeybindRows();
@@ -2851,6 +2858,11 @@ window.addEventListener(
   'keyup',
   (e) => {
     if (!emulator) return;
+    if (/^F([1-4]|6|7|8|9|10|11|12)$/.test(e.code)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
     const mapKey = bindings.keys.map || 'm';
     const journalKey = bindings.keys.journal || 'tab';
     const openJournalKey = bindings.keys.open_journal || 'j';
@@ -2891,8 +2903,12 @@ function pollUiGamepadShortcut() {
       }
     }
 
-    if (bindings.btns.journal && bindings.btns.journal !== 'nul') {
-      const idx = parseInt(bindings.btns.journal, 10);
+    const journalBtnStr =
+      bindings.btns.journal && bindings.btns.journal !== 'nul'
+        ? bindings.btns.journal
+        : (bindings.btns.start || '9');
+    if (hasEnteredGameplay && journalBtnStr && journalBtnStr !== 'nul') {
+      const idx = parseInt(journalBtnStr, 10);
       if (!Number.isNaN(idx)) {
         const isDown = pads.some((p) => p.buttons[idx]?.pressed);
         if (isDown && !uiPadPrevJournal && (menuState === 'closed' || menuState === 'journal')) {
@@ -2901,6 +2917,8 @@ function pollUiGamepadShortcut() {
         }
         uiPadPrevJournal = isDown;
       }
+    } else {
+      uiPadPrevJournal = false;
     }
 
     if (bindings.btns.open_journal && bindings.btns.open_journal !== 'nul') {
@@ -3043,7 +3061,8 @@ function updateTileTargetOverlay() {
   const onOutdoorToolMap = (mapId >= 0x00 && mapId <= 0x03) || (mapId >= 0x10 && mapId <= 0x13);
   const inputState = wram[0x00019a];
   const gameState = wram[0x0000d2] | (wram[0x0000d3] << 8);
-  if (!onOutdoorToolMap || inputState !== 1 || (gameState & 0x4000) === 0) {
+  const playerAction = wram[0x0000d4] | (wram[0x0000d5] << 8);
+  if (!onOutdoorToolMap || inputState !== 1 || (gameState & 0x4000) === 0 || playerAction === 2) {
     hideTileTargetOverlay();
     return;
   }
@@ -3097,12 +3116,14 @@ function updateTileTargetOverlay() {
   const lw = Math.round(cvRect.width);
   const lh = Math.round(cvRect.height);
 
-  const leftPct = ((tx * 16 - camX) / 256) * 100;
-  const topPct = ((ty * 16 - camY) / 224) * 100;
-  const wPct = ((cols * 16) / 256) * 100;
-  const hPct = ((rows * 16) / 224) * 100;
+  const scaleX = lw / 256;
+  const scaleY = lh / 224;
+  const pxX = (tx * 16 - camX) * scaleX;
+  const pxY = (ty * 16 - camY) * scaleY;
+  const pxW = cols * 16 * scaleX;
+  const pxH = rows * 16 * scaleY;
 
-  const sig = `${lx},${ly},${lw},${lh}|${leftPct.toFixed(2)},${topPct.toFixed(2)},${wPct.toFixed(2)},${hPct.toFixed(2)}|${aoeClass}`;
+  const sig = `${lx},${ly},${lw},${lh}|${pxX.toFixed(1)},${pxY.toFixed(1)},${pxW.toFixed(1)},${pxH.toFixed(1)}|${aoeClass}`;
   if (sig === lastTileTargetSig) return;
   lastTileTargetSig = sig;
 
@@ -3113,10 +3134,9 @@ function updateTileTargetOverlay() {
   layer.style.height = `${lh}px`;
 
   box.className = `hm-tile-target-box${aoeClass ? ` ${aoeClass}` : ''}`;
-  box.style.left = `${leftPct}%`;
-  box.style.top = `${topPct}%`;
-  box.style.width = `${wPct}%`;
-  box.style.height = `${hPct}%`;
+  box.style.width = `${pxW.toFixed(1)}px`;
+  box.style.height = `${pxH.toFixed(1)}px`;
+  box.style.transform = `translate3d(${pxX.toFixed(1)}px, ${pxY.toFixed(1)}px, 0)`;
 }
 
 // Modal button wiring
@@ -3356,7 +3376,7 @@ els.btnKbReset.addEventListener('click', () => {
   stopListening();
   bindings = getDefaultBindings();
   saveBindings(bindings);
-  applyBindingsLive(emulator, bindings, getActivePadIndex());
+  applyBindingsLive(emulator, bindings, getActivePadIndex(), { inGameplay: hasEnteredGameplay });
   renderStaticSnesMenuLabels();
   updateStartHintsOverlay();
   renderKeybindRows();
@@ -3570,7 +3590,7 @@ async function bootEmulator(record, initialStateBlob = null) {
         savestate_directory: '/home/web_user/retroarch/userdata/states',
         video_smooth: false,
         audio_volume: isMuted || masterVolumePct <= 0 ? -80.0 : volumePctToDb(masterVolumePct),
-        ...buildRetroArchInputConfig(bindings, getActivePadIndex()),
+        ...buildRetroArchInputConfig(bindings, getActivePadIndex(), { inGameplay: Boolean(initialStateBlob) }),
       },
     };
     if (initialStateBlob) {
@@ -3641,6 +3661,7 @@ function startTelemetryLoop() {
       }
       if (mapId <= 0x3a && inputState !== 0x04 && inputState !== 0x05 && hasPlayerName) {
         hasEnteredGameplay = true;
+        applyBindingsLive(emulator, bindings, getActivePadIndex(), { inGameplay: true });
       }
       updateStartHintsOverlay();
     }
