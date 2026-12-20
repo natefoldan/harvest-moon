@@ -18,7 +18,7 @@ import { readMapPins } from './map-entities.js?v=20261220l';
 import { JOURNAL_BUCKETS, TaskTracker } from './tasks.js?v=20261220l';
 import { PowerBerryTracker } from './power-berries.js?v=20261220l';
 import { FlavorStatsTracker, computePlayerSnapshot, swapEquippedTools } from './player-stats.js?v=20261220l';
-import { ALMANAC_CATEGORIES, AlmanacTracker } from './almanac.js?v=20261220l';
+import { ALMANAC_CATEGORIES, AlmanacTracker } from './almanac.js?v=20261220r';
 import { computeFarmOverview } from './farm-overview.js?v=20261220l';
 import { TownsfolkTracker } from './townsfolk.js?v=20261220l';
 import { WEEKDAYS_SHORT, computeCalendarMonth } from './calendar.js?v=20261220l';
@@ -86,6 +86,8 @@ const els = {
   viewport: document.getElementById('viewport'),
   canvas: document.getElementById('game-canvas'),
   toast: document.getElementById('hm-toast'),
+  tileTargetLayer: document.getElementById('hm-tile-target-layer'),
+  tileTargetBox: document.getElementById('hm-tile-target-box'),
   startHints: document.getElementById('hm-start-hints'),
   hintStart: document.getElementById('hm-hint-start'),
   hintConfirm: document.getElementById('hm-hint-confirm'),
@@ -97,6 +99,7 @@ const els = {
   btnHmKeybinds: document.getElementById('hm-btn-keybinds'),
   btnHmSummaryToggle: document.getElementById('hm-btn-summary-toggle'),
   btnHmSprintToggle: document.getElementById('hm-btn-sprint-toggle'),
+  btnHmTargetToggle: document.getElementById('hm-btn-target-toggle'),
   volMaster: document.getElementById('hm-vol-master'),
   volMasterVal: document.getElementById('hm-vol-master-val'),
   btnMusicMute: document.getElementById('hm-btn-music-mute'),
@@ -284,7 +287,23 @@ let latestAchState = achievementTracker.update(null, latestFlavorStats, {
 });
 let focusedAchIdx = 0;
 const SPRINT_MODE_STORAGE_KEY = 'hm_snes_sprint_mode_v1';
+const TILE_TARGET_STORAGE_KEY = 'hm_snes_tile_target_v1';
 const MUSIC_MUTE_STORAGE_KEY = 'hm_snes_music_muted_v1';
+
+function loadTileTargetPref() {
+  try {
+    return localStorage.getItem(TILE_TARGET_STORAGE_KEY) !== '0';
+  } catch {
+    return true;
+  }
+}
+function saveTileTargetPref(enabled) {
+  try {
+    localStorage.setItem(TILE_TARGET_STORAGE_KEY, enabled ? '1' : '0');
+  } catch {
+    // Ignore quota errors
+  }
+}
 const VOLUME_STORAGE_KEY = 'hm_snes_volume_v1';
 const QSLOT_STORAGE_KEY = 'hm_snes_active_qslot_v1';
 const QUICK_SLOTS = ['slot_1', 'slot_2', 'slot_3'];
@@ -381,6 +400,8 @@ if (DEV_MODE_ENABLED && els.tabDev) {
 
 let autoDaySummaryEnabled = loadAutoSummaryPref();
 let sprintMode = loadSprintModePref(); // 'hold' | 'toggle'
+let tileTargetEnabled = loadTileTargetPref();
+let lastTileTargetSig = '';
 let sprintLatched = false;
 let musicMuted = loadMusicMutePref();
 let uiPadPrevSprintToggle = false;
@@ -748,6 +769,12 @@ function renderSettingsView() {
   els.btnHmSprintToggle.textContent = sprintMode === 'toggle' ? 'Toggle' : 'Hold';
   els.btnHmSprintToggle.classList.toggle('on', sprintMode === 'toggle');
   els.btnHmSprintToggle.classList.toggle('off', sprintMode !== 'toggle');
+
+  if (els.btnHmTargetToggle) {
+    els.btnHmTargetToggle.textContent = tileTargetEnabled ? 'On' : 'Off';
+    els.btnHmTargetToggle.classList.toggle('on', tileTargetEnabled);
+    els.btnHmTargetToggle.classList.toggle('off', !tileTargetEnabled);
+  }
 
   els.volMaster.value = String(masterVolumePct);
   els.volMasterVal.textContent = isMuted ? 'Muted' : `${masterVolumePct}%`;
@@ -2974,9 +3001,123 @@ function pollUiGamepadShortcut() {
       wram[0x000110] = 0xff;
     }
   }
+  updateTileTargetOverlay();
   requestAnimationFrame(pollUiGamepadShortcut);
 }
 requestAnimationFrame(pollUiGamepadShortcut);
+
+const TILE_TARGET_SINGLE = new Set([0x01, 0x02, 0x03, 0x04, 0x10, 0x13, 0x14]);
+const TILE_TARGET_SQUARE = new Set([0x05, 0x06, 0x07, 0x08, 0x0c, 0x11, 0x15]);
+
+function hideTileTargetOverlay() {
+  if (lastTileTargetSig !== 'hidden' && els.tileTargetLayer) {
+    els.tileTargetLayer.hidden = true;
+    lastTileTargetSig = 'hidden';
+  }
+}
+
+function updateTileTargetOverlay() {
+  const layer = els.tileTargetLayer;
+  const box = els.tileTargetBox;
+  if (!layer || !box) return;
+
+  if (
+    !tileTargetEnabled ||
+    !emulator ||
+    !wramBridge?.isLocked() ||
+    menuState !== 'closed' ||
+    isPaused ||
+    !hasEnteredGameplay
+  ) {
+    hideTileTargetOverlay();
+    return;
+  }
+
+  const wram = wramBridge.getWramView();
+  if (!wram) {
+    hideTileTargetOverlay();
+    return;
+  }
+
+  const mapId = wram[0x000022];
+  const onOutdoorToolMap = (mapId >= 0x00 && mapId <= 0x03) || (mapId >= 0x10 && mapId <= 0x13);
+  const inputState = wram[0x00019a];
+  const gameState = wram[0x0000d2] | (wram[0x0000d3] << 8);
+  if (!onOutdoorToolMap || inputState !== 1 || (gameState & 0x4000) === 0) {
+    hideTileTargetOverlay();
+    return;
+  }
+
+  const toolId = wram[0x000921];
+  const px = wram[0x0000d6] | (wram[0x0000d7] << 8);
+  const py = wram[0x0000d8] | (wram[0x0000d9] << 8);
+  const dir = wram[0x0000da] | (wram[0x0000db] << 8);
+  const ptx = px >> 4;
+  const pty = py >> 4;
+
+  let tx = 0;
+  let ty = 0;
+  let cols = 1;
+  let rows = 1;
+  let aoeClass = '';
+
+  if (TILE_TARGET_SINGLE.has(toolId)) {
+    if (dir === 0) { tx = ptx; ty = pty + 1; }
+    else if (dir === 1) { tx = ptx; ty = pty - 1; }
+    else if (dir === 2) { tx = ptx + 1; ty = pty; }
+    else { tx = ptx - 1; ty = pty; }
+  } else if (TILE_TARGET_SQUARE.has(toolId)) {
+    tx = ptx - 1;
+    ty = pty - 1;
+    cols = 3;
+    rows = 3;
+    aoeClass = 'aoe-square';
+  } else if (toolId === 0x12) {
+    // Golden Hoe: 6-tile line ahead
+    if (dir === 0) { tx = ptx; ty = pty + 1; cols = 1; rows = 6; aoeClass = 'aoe-line-v'; }
+    else if (dir === 1) { tx = ptx; ty = pty - 6; cols = 1; rows = 6; aoeClass = 'aoe-line-v'; }
+    else if (dir === 2) { tx = ptx + 1; ty = pty; cols = 6; rows = 1; aoeClass = 'aoe-line-h'; }
+    else { tx = ptx - 6; ty = pty; cols = 6; rows = 1; aoeClass = 'aoe-line-h'; }
+  } else {
+    hideTileTargetOverlay();
+    return;
+  }
+
+  const camX = wram[0x0000f5] | (wram[0x0000f6] << 8);
+  const camY = wram[0x0000f7] | (wram[0x0000f8] << 8);
+  const vpRect = els.viewport.getBoundingClientRect();
+  const cvRect = els.canvas.getBoundingClientRect();
+  if (cvRect.width < 10 || cvRect.height < 10) {
+    hideTileTargetOverlay();
+    return;
+  }
+
+  const lx = Math.round(cvRect.left - vpRect.left);
+  const ly = Math.round(cvRect.top - vpRect.top);
+  const lw = Math.round(cvRect.width);
+  const lh = Math.round(cvRect.height);
+
+  const leftPct = ((tx * 16 - camX) / 256) * 100;
+  const topPct = ((ty * 16 - camY) / 224) * 100;
+  const wPct = ((cols * 16) / 256) * 100;
+  const hPct = ((rows * 16) / 224) * 100;
+
+  const sig = `${lx},${ly},${lw},${lh}|${leftPct.toFixed(2)},${topPct.toFixed(2)},${wPct.toFixed(2)},${hPct.toFixed(2)}|${aoeClass}`;
+  if (sig === lastTileTargetSig) return;
+  lastTileTargetSig = sig;
+
+  layer.hidden = false;
+  layer.style.left = `${lx}px`;
+  layer.style.top = `${ly}px`;
+  layer.style.width = `${lw}px`;
+  layer.style.height = `${lh}px`;
+
+  box.className = `hm-tile-target-box${aoeClass ? ` ${aoeClass}` : ''}`;
+  box.style.left = `${leftPct}%`;
+  box.style.top = `${topPct}%`;
+  box.style.width = `${wPct}%`;
+  box.style.height = `${hPct}%`;
+}
 
 // Modal button wiring
 els.btnJournal.addEventListener('click', () => {
@@ -3050,6 +3191,13 @@ els.btnHmSprintToggle.addEventListener('click', () => {
   saveSprintModePref(sprintMode);
   renderSettingsView();
   showToast(sprintMode === 'toggle' ? 'Sprint Mode: Toggle (tap Run key)' : 'Sprint Mode: Hold (original)');
+});
+els.btnHmTargetToggle?.addEventListener('click', () => {
+  tileTargetEnabled = !tileTargetEnabled;
+  saveTileTargetPref(tileTargetEnabled);
+  if (!tileTargetEnabled) hideTileTargetOverlay();
+  renderSettingsView();
+  showToast(tileTargetEnabled ? 'Tile Targeting Square: On' : 'Tile Targeting Square: Off');
 });
 els.volMaster.addEventListener('input', () => {
   masterVolumePct = Number(els.volMaster.value);
@@ -3514,10 +3662,9 @@ function startTelemetryLoop() {
     });
     latestAchState = achRes;
 
-    const tabKey = formatRetroArchKey(bindings.keys.journal || 'tab');
     if (berryRes.newlyCollected) {
       daySummaryTracker.recordHighlight('berry', `Power Berry: ${berryRes.newlyCollected.title}`);
-      showToast(`Power Berry Found: ${berryRes.newlyCollected.title}! (${berryRes.totalCount}/10) (${tabKey})`, 'quest');
+      showToast(`Power Berry Found: ${berryRes.newlyCollected.title}! (${berryRes.totalCount}/10)`, 'quest');
     }
     if (almanacRes.newlyDiscovered) {
       daySummaryTracker.recordHighlight('almanac', `Almanac: ${almanacRes.newlyDiscovered.name}`);
@@ -3529,7 +3676,7 @@ function startTelemetryLoop() {
     }
     for (const note of notifications) {
       daySummaryTracker.recordHighlight('journal', note.title);
-      showToast(`${note.text} (${tabKey})`, 'quest');
+      showToast(note.text, 'quest');
     }
 
     const daySummary = daySummaryTracker.update(wram, latestFlavorStats, latestTownsfolkState);

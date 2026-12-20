@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Harvest Moon (SNES) — Web Host</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect x='7' y='1' width='2' height='2' fill='%23558b2f'/%3E%3Crect x='5' y='2' width='2' height='2' fill='%237cb342'/%3E%3Crect x='9' y='2' width='2' height='2' fill='%237cb342'/%3E%3Crect x='6' y='3' width='4' height='2' fill='%238bc34a'/%3E%3Crect x='5' y='5' width='6' height='1' fill='%23ce93d8'/%3E%3Crect x='4' y='6' width='8' height='2' fill='%23ab47bc'/%3E%3Crect x='4' y='8' width='8' height='2' fill='%23f5f5f5'/%3E%3Crect x='5' y='10' width='6' height='2' fill='%23f5f5f5'/%3E%3Crect x='6' y='12' width='4' height='1' fill='%23e0e0e0'/%3E%3Crect x='7' y='13' width='2' height='2' fill='%23e0e0e0'/%3E%3Crect x='5' y='6' width='2' height='1' fill='%23e1bee7'/%3E%3Crect x='5' y='8' width='2' height='2' fill='%23ffffff'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./styles.css?v=20261220o" />
+  <link rel="stylesheet" href="./styles.css?v=20261220r" />
 </head>
 <body>
   <div class="app-shell" id="app-shell">
@@ -76,6 +76,11 @@
       <!-- Full-Viewport Game Stage -->
       <section class="viewport" id="viewport" hidden>
         <canvas id="game-canvas" tabindex="0"></canvas>
+
+        <!-- Ground Tile Targeting Square Overlay (tilling, watering, planting, etc.) -->
+        <div class="hm-tile-target-layer" id="hm-tile-target-layer" aria-hidden="true" hidden>
+          <div class="hm-tile-target-box" id="hm-tile-target-box"></div>
+        </div>
 
         <!-- Quick Save / Load / System Toast -->
         <div class="hm-toast" id="hm-toast" hidden></div>
@@ -410,6 +415,14 @@
                       </div>
                       <button class="hm-setting-toggle" id="hm-btn-sprint-toggle" type="button">Hold</button>
                     </div>
+
+                    <div class="hm-setting-card">
+                      <div class="hm-setting-info">
+                        <span class="hm-setting-name">Tile Targeting Square</span>
+                        <span class="hm-setting-desc">Highlight the ground square(s) your current tool will till, water, plant, or clear.</span>
+                      </div>
+                      <button class="hm-setting-toggle on" id="hm-btn-target-toggle" type="button">On</button>
+                    </div>
                   </div>
                 </section>
 
@@ -500,6 +513,6 @@
     </main>
   </div>
 
-  <script type="module" src="./app.js?v=20261220q"></script>
+  <script type="module" src="./app.js?v=20261220r"></script>
 </body>
 </html>

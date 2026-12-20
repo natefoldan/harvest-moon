@@ -775,6 +775,45 @@ code {
   font-weight: 700;
 }
 
+.hm-tile-target-layer {
+  position: absolute;
+  pointer-events: none;
+  z-index: 12;
+  overflow: hidden;
+}
+
+.hm-tile-target-layer[hidden] {
+  display: none;
+}
+
+.hm-tile-target-box {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid rgba(255, 245, 157, 0.92);
+  border-radius: 2px;
+  background: rgba(255, 245, 157, 0.14);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.3);
+}
+
+.hm-tile-target-box.aoe-square {
+  background-image:
+    linear-gradient(to right, rgba(255, 245, 157, 0.45) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 245, 157, 0.45) 1px, transparent 1px);
+  background-size: 33.3333% 33.3333%;
+}
+
+.hm-tile-target-box.aoe-line-h {
+  background-image: linear-gradient(to right, rgba(255, 245, 157, 0.45) 1px, transparent 1px);
+  background-size: 16.6667% 100%;
+}
+
+.hm-tile-target-box.aoe-line-v {
+  background-image: linear-gradient(to bottom, rgba(255, 245, 157, 0.45) 1px, transparent 1px);
+  background-size: 100% 16.6667%;
+}
+
 .alert-dot {
   display: inline-block;
   width: 8px;

@@ -108,10 +108,10 @@ export const ALMANAC_ITEMS = [
     stats: [
       { label: 'Sell', value: '100G' },
       { label: '1st Bag', value: '+600G' },
-      { label: 'Regrow', value: '300G/d' },
+      { label: 'Profit/Day', value: '85.7G / 300G' },
       { label: 'Grow', value: '7d / 3d' },
     ],
-    note: 'Regrows every 3 days.',
+    note: 'Regrows every 3 days (1st / regrow).',
     isOwned: (w) => isHolding(w, 0x11) || u16(w, OFF_SHIP_TOMATO) > 0,
   },
   {
@@ -124,10 +124,10 @@ export const ALMANAC_ITEMS = [
     stats: [
       { label: 'Sell', value: '120G' },
       { label: '1st Bag', value: '+780G' },
-      { label: 'Regrow', value: '360G/d' },
+      { label: 'Profit/Day', value: '70.9G / 360G' },
       { label: 'Grow', value: '11d / 3d' },
     ],
-    note: 'Regrows every 3 days.',
+    note: 'Regrows every 3 days (1st / regrow).',
     isOwned: (w) => isHolding(w, 0x10) || u16(w, OFF_SHIP_CORN) > 0,
   },
   {
