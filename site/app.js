@@ -548,6 +548,16 @@ function attachResizeHandling() {
   document.addEventListener('fullscreenchange', () => {
     const isFs = Boolean(document.fullscreenElement);
     els.btnFullscreen.textContent = isFs ? 'Exit Fullscreen' : 'Fullscreen';
+    if (isFs) {
+      // Chromium Keyboard Lock: lets a single Escape press open/close Settings
+      // instead of exiting fullscreen (holding Escape still exits fullscreen).
+      navigator.keyboard?.lock?.(['Escape']).catch(() => {});
+    } else {
+      navigator.keyboard?.unlock?.();
+    }
+    if (menuState === 'closed' && els.canvas && !els.viewport.hidden) {
+      els.canvas.focus({ preventScroll: true });
+    }
     requestAnimationFrame(() => applyCanvasSize());
     setTimeout(() => applyCanvasSize(), 120);
   });
@@ -3533,6 +3543,30 @@ function startTelemetryLoop() {
 }
 
 // Toolbar interactions
+// Prevent any top-bar browser button from retaining keyboard focus
+// (so Space / Enter / Tab never re-trigger toolbar buttons during play).
+els.toolbar.addEventListener('mousedown', (e) => {
+  if (e.target.closest('button')) e.preventDefault();
+});
+els.toolbar.addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  btn.blur();
+  if (menuState === 'closed' && els.canvas && !els.viewport.hidden) {
+    els.canvas.focus({ preventScroll: true });
+  }
+});
+
+// Ensure newly-focused toolbar buttons (e.g., programmatic focus) yield back to the game
+els.toolbar.addEventListener('focusin', (e) => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  btn.blur();
+  if (menuState === 'closed' && els.canvas && !els.viewport.hidden) {
+    els.canvas.focus({ preventScroll: true });
+  }
+});
+
 els.btnPause.addEventListener('click', () => {
   if (!emulator || menuState !== 'closed') return;
   if (isPaused) {
@@ -3680,12 +3714,18 @@ els.btnMute.addEventListener('click', () => {
 });
 
 els.btnFullscreen.addEventListener('click', async () => {
-  if (!document.fullscreenElement) {
-    await els.viewport.requestFullscreen();
-  } else {
-    await document.exitFullscreen();
+  try {
+    if (!document.fullscreenElement) {
+      await els.viewport.requestFullscreen();
+      navigator.keyboard?.lock?.(['Escape']).catch(() => {});
+    } else {
+      navigator.keyboard?.unlock?.();
+      await document.exitFullscreen();
+    }
+  } finally {
+    els.btnFullscreen.blur();
+    if (menuState === 'closed') els.canvas.focus({ preventScroll: true });
   }
-  els.canvas.focus();
 });
 
 // ROM Picker & Drag-and-Drop events
