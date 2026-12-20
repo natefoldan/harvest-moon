@@ -20,7 +20,7 @@ import { ALMANAC_CATEGORIES, AlmanacTracker } from './almanac.js?v=20261220l';
 import { computeFarmOverview } from './farm-overview.js?v=20261220l';
 import { TownsfolkTracker } from './townsfolk.js?v=20261220l';
 import { WEEKDAYS_SHORT, computeCalendarMonth } from './calendar.js?v=20261220l';
-import { AchievementTracker } from './achievements.js?v=20261220l';
+import { AchievementTracker } from './achievements.js?v=20261220m';
 import {
   DaySummaryTracker,
   loadAutoSummaryPref,
@@ -270,7 +270,10 @@ let latestBerryState = powerBerryTracker.update(null);
 let latestAlmanacState = almanacTracker.update(null);
 let latestTownsfolkState = townsfolkTracker.update(null);
 let latestFlavorStats = flavorStatsTracker.load();
-let latestAchState = achievementTracker.update(null, latestFlavorStats);
+let latestAchState = achievementTracker.update(null, latestFlavorStats, {
+  berryState: latestBerryState,
+  almanacState: latestAlmanacState,
+});
 let focusedAchIdx = 0;
 const SPRINT_MODE_STORAGE_KEY = 'hm_snes_sprint_mode_v1';
 const MUSIC_MUTE_STORAGE_KEY = 'hm_snes_music_muted_v1';
@@ -1979,7 +1982,10 @@ function runDevAction(fn) {
     latestAlmanacState = almanacTracker.update(wram);
     latestTownsfolkState = townsfolkTracker.update(wram);
     latestFlavorStats = flavorStatsTracker.update(wram);
-    latestAchState = achievementTracker.update(wram, latestFlavorStats);
+    latestAchState = achievementTracker.update(wram, latestFlavorStats, {
+      berryState: latestBerryState,
+      almanacState: latestAlmanacState,
+    });
   }
   showToast(msg);
 }
@@ -2253,7 +2259,10 @@ async function openJournalMenu(tabId = null) {
     latestAlmanacState = almanacTracker.update(wram);
     latestTownsfolkState = townsfolkTracker.update(wram);
     latestFlavorStats = flavorStatsTracker.update(wram);
-    latestAchState = achievementTracker.update(wram, latestFlavorStats);
+    latestAchState = achievementTracker.update(wram, latestFlavorStats, {
+      berryState: latestBerryState,
+      almanacState: latestAlmanacState,
+    });
     calViewYear = wram[0x011f18];
     calViewSeason = wram[0x011f19];
     selectedCalDay = Math.max(1, Math.min(30, wram[0x011f1b] || 1));
@@ -3302,7 +3311,10 @@ function startTelemetryLoop() {
 
     latestTownsfolkState = townsfolkTracker.update(wram);
     latestFlavorStats = flavorStatsTracker.update(wram);
-    const achRes = achievementTracker.update(wram, latestFlavorStats);
+    const achRes = achievementTracker.update(wram, latestFlavorStats, {
+      berryState: berryRes,
+      almanacState: almanacRes,
+    });
     latestAchState = achRes;
 
     const tabKey = formatRetroArchKey(bindings.keys.journal || 'tab');
