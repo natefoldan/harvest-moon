@@ -3470,10 +3470,20 @@ function startTelemetryLoop() {
     const wram = wramBridge.getWramView();
     if (!wram) return;
 
-    if (!hasEnteredGameplay && wram[0x000022] <= 0x3a) {
-      hasEnteredGameplay = true;
-      updateStartHintsOverlay();
-    } else if (!hasEnteredGameplay) {
+    if (!hasEnteredGameplay) {
+      const mapId = wram[0x000022];
+      const inputState = wram[0x00019a];
+      let hasPlayerName = false;
+      for (let i = 0; i < 4; i++) {
+        const ch = wram[0x000881 + i];
+        if (ch !== 0x00 && ch !== 0xb1) {
+          hasPlayerName = true;
+          break;
+        }
+      }
+      if (mapId <= 0x3a && inputState !== 0x04 && inputState !== 0x05 && hasPlayerName) {
+        hasEnteredGameplay = true;
+      }
       updateStartHintsOverlay();
     }
 
