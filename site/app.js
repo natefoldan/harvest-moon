@@ -86,6 +86,10 @@ const els = {
   viewport: document.getElementById('viewport'),
   canvas: document.getElementById('game-canvas'),
   toast: document.getElementById('hm-toast'),
+  startHints: document.getElementById('hm-start-hints'),
+  hintStart: document.getElementById('hm-hint-start'),
+  hintConfirm: document.getElementById('hm-hint-confirm'),
+  hintDelete: document.getElementById('hm-hint-delete'),
   padBadge: document.getElementById('pad-badge'),
 
   // Authentic SNES Modals (Options, Keybinds, Area Map)
@@ -552,6 +556,17 @@ function attachResizeHandling() {
 // ============================================================================
 // Authentic SNES Options Menu, Keybind Remapper & Full-Screen Area Map
 // ============================================================================
+let hasEnteredGameplay = false;
+
+function updateStartHintsOverlay() {
+  if (!els.startHints) return;
+  if (els.hintStart) els.hintStart.textContent = formatRetroArchKey(bindings.keys.start || 'enter');
+  if (els.hintConfirm) els.hintConfirm.textContent = formatRetroArchKey(bindings.keys.a || 'e');
+  if (els.hintDelete) els.hintDelete.textContent = formatRetroArchKey(bindings.keys.b || 'shift');
+  const shouldShow = Boolean(emulator) && !hasEnteredGameplay && menuState === 'closed';
+  els.startHints.hidden = !shouldShow;
+}
+
 function renderStaticSnesMenuLabels() {
   romUi.setText(els.summaryTitle, 'Day Complete', { color: '#FFE66D', scale: 2 });
   romUi.setText(els.btnSummaryOk, 'Start Day', { color: '#C5E89B', scale: 2 });
@@ -2551,6 +2566,7 @@ function openDaySummary(summary) {
   els.btnMap.classList.remove('active');
   els.btnJournal.classList.remove('active');
   clearDangerConfirm();
+  updateStartHintsOverlay();
   els.btnSummaryOk.focus();
 }
 
@@ -2567,6 +2583,7 @@ function closeMenus() {
   els.btnMap.classList.remove('active');
   els.btnJournal.classList.remove('active');
   clearDangerConfirm();
+  updateStartHintsOverlay();
 
   if (emulator && !pausedBeforeMenu && isPaused) {
     emulator.resume();
@@ -2613,6 +2630,7 @@ window.addEventListener(
         saveBindings(bindings);
         applyBindingsLive(emulator, bindings, getActivePadIndex());
         renderStaticSnesMenuLabels();
+        updateStartHintsOverlay();
         renderKeybindRows();
       }
       return;
@@ -3182,6 +3200,7 @@ els.btnKbReset.addEventListener('click', () => {
   saveBindings(bindings);
   applyBindingsLive(emulator, bindings, getActivePadIndex());
   renderStaticSnesMenuLabels();
+  updateStartHintsOverlay();
   renderKeybindRows();
 });
 
@@ -3362,6 +3381,8 @@ async function bootEmulator(record, initialStateBlob = null) {
     els.viewport.hidden = false;
     els.toolbar.hidden = false;
     els.appShell.classList.add('playing');
+    hasEnteredGameplay = Boolean(initialStateBlob);
+    updateStartHintsOverlay();
     renderStaticSnesMenuLabels();
 
     await new Promise((r) => requestAnimationFrame(r));
@@ -3448,6 +3469,13 @@ function startTelemetryLoop() {
     if (!wramBridge || isPaused || !wramBridge.isLocked()) return;
     const wram = wramBridge.getWramView();
     if (!wram) return;
+
+    if (!hasEnteredGameplay && wram[0x000022] <= 0x3a) {
+      hasEnteredGameplay = true;
+      updateStartHintsOverlay();
+    } else if (!hasEnteredGameplay) {
+      updateStartHintsOverlay();
+    }
 
     const { entries, notifications } = taskTracker.update(wram);
     latestTasks = entries;

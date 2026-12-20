@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Harvest Moon (SNES) — Web Host</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect x='7' y='1' width='2' height='2' fill='%23558b2f'/%3E%3Crect x='5' y='2' width='2' height='2' fill='%237cb342'/%3E%3Crect x='9' y='2' width='2' height='2' fill='%237cb342'/%3E%3Crect x='6' y='3' width='4' height='2' fill='%238bc34a'/%3E%3Crect x='5' y='5' width='6' height='1' fill='%23ce93d8'/%3E%3Crect x='4' y='6' width='8' height='2' fill='%23ab47bc'/%3E%3Crect x='4' y='8' width='8' height='2' fill='%23f5f5f5'/%3E%3Crect x='5' y='10' width='6' height='2' fill='%23f5f5f5'/%3E%3Crect x='6' y='12' width='4' height='1' fill='%23e0e0e0'/%3E%3Crect x='7' y='13' width='2' height='2' fill='%23e0e0e0'/%3E%3Crect x='5' y='6' width='2' height='1' fill='%23e1bee7'/%3E%3Crect x='5' y='8' width='2' height='2' fill='%23ffffff'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./styles.css?v=20261220n" />
+  <link rel="stylesheet" href="./styles.css?v=20261220o" />
 </head>
 <body>
   <div class="app-shell" id="app-shell">
@@ -79,6 +79,15 @@
 
         <!-- Quick Save / Load / System Toast -->
         <div class="hm-toast" id="hm-toast" hidden></div>
+
+        <!-- New-Game Input Hint Overlay (auto-hides once gameplay starts) -->
+        <div class="hm-start-hints" id="hm-start-hints" aria-hidden="true" hidden>
+          <span class="hm-hint-item"><kbd id="hm-hint-start">Enter</kbd> Start</span>
+          <span class="hm-hint-sep">·</span>
+          <span class="hm-hint-item"><kbd id="hm-hint-confirm">E</kbd> Confirm</span>
+          <span class="hm-hint-sep">·</span>
+          <span class="hm-hint-item"><kbd id="hm-hint-delete">LShift</kbd> Delete</span>
+        </div>
 
         <!-- Authentic SNES Pop-Up Overlay (Keybinds Submenu, Map, Main Menu, Day Summary) -->
         <div class="hm-modal-backdrop" id="hm-modal-backdrop" hidden>
@@ -491,6 +500,6 @@
     </main>
   </div>
 
-  <script type="module" src="./app.js?v=20261220n"></script>
+  <script type="module" src="./app.js?v=20261220o"></script>
 </body>
 </html>
