@@ -53,7 +53,7 @@ import {
   eventCodeToRetroArchKey,
   formatRetroArchKey,
   formatGamepadBtn,
-} from './keybinds.js?v=20261220t';
+} from './keybinds.js?v=20261220x';
 
 const els = {
   appShell: document.getElementById('app-shell'),
@@ -2907,11 +2907,133 @@ window.addEventListener(
   true,
 );
 
-// Poll optional controller hotkeys bound to Area Map & Journal Menu
+// Unified controller focus helper for menus, lists, settings, keybinds & dev tab
+const padFocusIdxByContext = {};
+const padRepeatState = { dir: null, nextAt: 0 };
+let uiPadPrevConfirm = false;
+let uiPadPrevAltL = false;
+let uiPadPrevAltR = false;
+let uiPadPrevMapBack = false;
+
+function clearPadFocusVisuals() {
+  document.querySelectorAll('.hm-pad-focus').forEach((el) => el.classList.remove('hm-pad-focus'));
+}
+
+function getFocusableElementsForContext(ctx) {
+  if (ctx === 'settings') {
+    return Array.from(
+      els.panelSettings.querySelectorAll(
+        '#hm-btn-keybinds, #hm-btn-summary-toggle, #hm-btn-sprint-toggle, #hm-btn-target-toggle, #hm-vol-master, #hm-btn-music-mute, .hm-qsave-btn:not(:disabled), #hm-btn-reset-progress, #hm-btn-wipe-all',
+      ),
+    ).filter((el) => !el.hidden && el.offsetParent !== null);
+  }
+  if (ctx === 'keybinds') {
+    return Array.from(
+      els.keybindsMenu.querySelectorAll('.hm-bind-btn:not(:disabled), #hm-btn-kb-reset, #hm-btn-kb-back'),
+    ).filter((el) => !el.hidden && el.offsetParent !== null);
+  }
+  if (ctx === 'dev') {
+    return Array.from(els.panelDev.querySelectorAll('.hm-dev-btn:not(:disabled)'));
+  }
+  if (ctx === 'player') {
+    return Array.from(els.panelPlayer.querySelectorAll('button:not(:disabled), [role="button"]'))
+      .filter((el) => !el.hidden && el.offsetParent !== null);
+  }
+  if (ctx === 'almanac') {
+    return Array.from(els.panelAlmanac.querySelectorAll('.hm-alm-filter'));
+  }
+  return [];
+}
+
+function setPadFocusIndex(ctx, idx) {
+  const list = getFocusableElementsForContext(ctx);
+  clearPadFocusVisuals();
+  if (list.length === 0) return null;
+  const clamped = ((idx % list.length) + list.length) % list.length;
+  padFocusIdxByContext[ctx] = clamped;
+  const target = list[clamped];
+  target.classList.add('hm-pad-focus');
+  try {
+    target.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+  } catch {
+    // Ignore scroll errors
+  }
+  return target;
+}
+
+function getFocusedPadElement(ctx) {
+  const list = getFocusableElementsForContext(ctx);
+  if (list.length === 0) return null;
+  const cur = padFocusIdxByContext[ctx] ?? 0;
+  const clamped = ((cur % list.length) + list.length) % list.length;
+  padFocusIdxByContext[ctx] = clamped;
+  return list[clamped];
+}
+
+function stepJournalTaskSelection(delta) {
+  const items = Array.from(els.taskList.querySelectorAll('.hm-task-item'));
+  if (items.length === 0) return;
+  let curIdx = items.findIndex((b) => b.classList.contains('selected'));
+  if (curIdx < 0) curIdx = 0;
+  const nextIdx = Math.max(0, Math.min(items.length - 1, curIdx + delta));
+  const nextBtn = items[nextIdx];
+  if (nextBtn) {
+    nextBtn.click();
+    // Re-query after renderTasksView() replaces DOM
+    const fresh = els.taskList.querySelector('.hm-task-item.selected');
+    if (fresh) {
+      fresh.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+    }
+  }
+}
+
+function adjustVolumeFromPad(delta) {
+  const next = Math.max(0, Math.min(100, masterVolumePct + delta));
+  if (next === masterVolumePct) return;
+  masterVolumePct = next;
+  if (masterVolumePct > 0 && isMuted) {
+    isMuted = false;
+    els.btnMute.textContent = 'Mute';
+  }
+  saveMasterVolumePref(masterVolumePct);
+  applyAudioVolume();
+  if (els.volMaster) els.volMaster.value = String(masterVolumePct);
+  if (els.volMasterVal) els.volMasterVal.textContent = isMuted ? 'Muted' : `${masterVolumePct}%`;
+}
+
+function computeRepeatDirection(left, right, up, down) {
+  const dir = up ? 'up' : down ? 'down' : left ? 'left' : right ? 'right' : null;
+  const now = performance.now();
+  if (!dir) {
+    padRepeatState.dir = null;
+    padRepeatState.nextAt = 0;
+    return null;
+  }
+  if (padRepeatState.dir !== dir) {
+    padRepeatState.dir = dir;
+    padRepeatState.nextAt = now + 320;
+    return dir;
+  }
+  if (now >= padRepeatState.nextAt) {
+    padRepeatState.nextAt = now + 95;
+    return dir;
+  }
+  return null;
+}
+
+function getVisibleJournalTabs() {
+  const params = new URLSearchParams(window.location.search);
+  return params.get('dev') === '1'
+    ? JOURNAL_TABS
+    : JOURNAL_TABS.filter((t) => t !== 'dev');
+}
+
+// Poll controller shortcuts & full menu navigation
 function pollUiGamepadShortcut() {
   if (emulator && !listeningTarget) {
     const pads = Array.from(navigator.getGamepads?.() ?? []).filter(Boolean);
 
+    // 1. Area Map shortcut (R1 / RB default)
     if (bindings.btns.map && bindings.btns.map !== 'nul') {
       const idx = parseInt(bindings.btns.map, 10);
       if (!Number.isNaN(idx)) {
@@ -2924,6 +3046,7 @@ function pollUiGamepadShortcut() {
       }
     }
 
+    // 2. Main Menu shortcut (Start default — only after gameplay starts)
     const journalBtnStr =
       bindings.btns.journal && bindings.btns.journal !== 'nul'
         ? bindings.btns.journal
@@ -2932,9 +3055,9 @@ function pollUiGamepadShortcut() {
       const idx = parseInt(journalBtnStr, 10);
       if (!Number.isNaN(idx)) {
         const isDown = pads.some((p) => p.buttons[idx]?.pressed);
-        if (isDown && !uiPadPrevJournal && (menuState === 'closed' || menuState === 'journal')) {
-          if (menuState === 'journal') closeMenus();
-          else openJournalMenu();
+        if (isDown && !uiPadPrevJournal && (menuState === 'closed' || menuState === 'journal' || menuState === 'map')) {
+          if (menuState === 'closed') openJournalMenu();
+          else closeMenus();
         }
         uiPadPrevJournal = isDown;
       }
@@ -2942,30 +3065,31 @@ function pollUiGamepadShortcut() {
       uiPadPrevJournal = false;
     }
 
+    // 3. Direct Journal shortcut (unbound on controller by default)
     if (bindings.btns.open_journal && bindings.btns.open_journal !== 'nul') {
       const idx = parseInt(bindings.btns.open_journal, 10);
       if (!Number.isNaN(idx)) {
         const isDown = pads.some((p) => p.buttons[idx]?.pressed);
-        if (isDown && !uiPadPrevOpenJournal && (menuState === 'closed' || menuState === 'journal')) {
-          if (menuState === 'journal' && activeJournalTab === 'tasks') closeMenus();
-          else openJournalMenu('tasks');
+        if (isDown && !uiPadPrevOpenJournal && menuState === 'closed') {
+          openJournalMenu('tasks');
         }
         uiPadPrevOpenJournal = isDown;
       }
     }
 
+    // 4. Direct Player shortcut (L1 / LB default — only opens when menu is closed so L1 switches tabs inside menu!)
     if (bindings.btns.open_player && bindings.btns.open_player !== 'nul') {
       const idx = parseInt(bindings.btns.open_player, 10);
       if (!Number.isNaN(idx)) {
         const isDown = pads.some((p) => p.buttons[idx]?.pressed);
-        if (isDown && !uiPadPrevOpenPlayer && (menuState === 'closed' || menuState === 'journal')) {
-          if (menuState === 'journal' && activeJournalTab === 'player') closeMenus();
-          else openJournalMenu('player');
+        if (isDown && !uiPadPrevOpenPlayer && menuState === 'closed') {
+          openJournalMenu('player');
         }
         uiPadPrevOpenPlayer = isDown;
       }
     }
 
+    // 5. Tile Target toggle shortcut (Select / View default)
     if (bindings.btns.toggle_target && bindings.btns.toggle_target !== 'nul') {
       const idx = parseInt(bindings.btns.toggle_target, 10);
       if (!Number.isNaN(idx)) {
@@ -2977,7 +3101,7 @@ function pollUiGamepadShortcut() {
       }
     }
 
-    // D-pad / Left Stick navigation & LB/RB tab switching inside Journal Menu
+    // 6. Full menu navigation inside Journal Menu, Keybinds, Map & Day Summary
     if (menuState === 'journal' && pads.length > 0) {
       const p = pads[0];
       const left = Boolean(p.buttons[14]?.pressed || (p.axes?.[0] ?? 0) < -0.55);
@@ -2986,43 +3110,200 @@ function pollUiGamepadShortcut() {
       const down = Boolean(p.buttons[13]?.pressed || (p.axes?.[1] ?? 0) > 0.55);
       const lb = Boolean(p.buttons[4]?.pressed);
       const rb = Boolean(p.buttons[5]?.pressed);
-      const back = Boolean(p.buttons[0]?.pressed);
+      const confirmIdx = Number.isNaN(parseInt(bindings.btns.a, 10)) ? 1 : parseInt(bindings.btns.a, 10);
+      const backIdx = Number.isNaN(parseInt(bindings.btns.b, 10)) ? 0 : parseInt(bindings.btns.b, 10);
+      const confirm = Boolean(p.buttons[confirmIdx]?.pressed);
+      const back = Boolean(p.buttons[backIdx]?.pressed);
+      const xBtn = Boolean(p.buttons[2]?.pressed);
+      const yBtn = Boolean(p.buttons[3]?.pressed);
+
+      const tabs = getVisibleJournalTabs();
+      const repDir = computeRepeatDirection(left, right, up, down);
 
       if (lb && !uiPadNavPrev.lb) {
-        const prevIdx = (JOURNAL_TABS.indexOf(activeJournalTab) - 1 + JOURNAL_TABS.length) % JOURNAL_TABS.length;
-        setJournalTab(JOURNAL_TABS[prevIdx], { userInitiated: true });
+        clearPadFocusVisuals();
+        const prevIdx = (tabs.indexOf(activeJournalTab) - 1 + tabs.length) % tabs.length;
+        setJournalTab(tabs[prevIdx], { userInitiated: true });
       } else if (rb && !uiPadNavPrev.rb) {
-        const nextIdx = (JOURNAL_TABS.indexOf(activeJournalTab) + 1) % JOURNAL_TABS.length;
-        setJournalTab(JOURNAL_TABS[nextIdx], { userInitiated: true });
+        clearPadFocusVisuals();
+        const nextIdx = (tabs.indexOf(activeJournalTab) + 1) % tabs.length;
+        setJournalTab(tabs[nextIdx], { userInitiated: true });
       } else if (back && !uiPadNavPrev.back) {
+        clearPadFocusVisuals();
         closeMenus();
+      } else if (activeJournalTab === 'tasks') {
+        clearPadFocusVisuals();
+        if (repDir === 'down') stepJournalTaskSelection(1);
+        else if (repDir === 'up') stepJournalTaskSelection(-1);
+        else if (repDir === 'left' && journalSubTab !== 'active') {
+          journalSubTab = 'active';
+          renderTasksView();
+        } else if (repDir === 'right' && journalSubTab !== 'past') {
+          journalSubTab = 'past';
+          renderTasksView();
+        } else if (confirm && !uiPadPrevConfirm && !els.hintWrap.hidden && els.btnToggleHint) {
+          els.btnToggleHint.click();
+        }
       } else if (activeJournalTab === 'berries') {
-        if (right && !uiPadNavPrev.right) updateBerryHint((focusedBerryIdx + 1) % 10);
-        if (left && !uiPadNavPrev.left) updateBerryHint((focusedBerryIdx + 9) % 10);
-        if (down && !uiPadNavPrev.down) updateBerryHint((focusedBerryIdx + 5) % 10);
-        if (up && !uiPadNavPrev.up) updateBerryHint((focusedBerryIdx + 5) % 10);
+        clearPadFocusVisuals();
+        if (repDir === 'right') updateBerryHint((focusedBerryIdx + 1) % 10);
+        else if (repDir === 'left') updateBerryHint((focusedBerryIdx + 9) % 10);
+        else if (repDir === 'down' || repDir === 'up') updateBerryHint((focusedBerryIdx + 5) % 10);
       } else if (activeJournalTab === 'calendar') {
-        if (right && !uiPadNavPrev.right) moveCalendarSelection(1);
-        if (left && !uiPadNavPrev.left) moveCalendarSelection(-1);
-        if (down && !uiPadNavPrev.down) moveCalendarSelection(7);
-        if (up && !uiPadNavPrev.up) moveCalendarSelection(-7);
+        clearPadFocusVisuals();
+        if (repDir === 'right') moveCalendarSelection(1);
+        else if (repDir === 'left') moveCalendarSelection(-1);
+        else if (repDir === 'down') moveCalendarSelection(7);
+        else if (repDir === 'up') moveCalendarSelection(-7);
+        else if (xBtn && !uiPadPrevAltL && els.calPrev) els.calPrev.click();
+        else if (yBtn && !uiPadPrevAltR && els.calNext) els.calNext.click();
       } else if (activeJournalTab === 'achievements') {
-        if (right && !uiPadNavPrev.right) updateAchievementDetail(focusedAchIdx + 1);
-        if (left && !uiPadNavPrev.left) updateAchievementDetail(focusedAchIdx - 1);
-        if (down && !uiPadNavPrev.down) updateAchievementDetail(focusedAchIdx + 7);
-        if (up && !uiPadNavPrev.up) updateAchievementDetail(focusedAchIdx - 7);
+        clearPadFocusVisuals();
+        if (repDir === 'right') updateAchievementDetail(focusedAchIdx + 1);
+        else if (repDir === 'left') updateAchievementDetail(focusedAchIdx - 1);
+        else if (repDir === 'down') updateAchievementDetail(focusedAchIdx + 7);
+        else if (repDir === 'up') updateAchievementDetail(focusedAchIdx - 7);
+        const focusedAch = els.achGrid.querySelector('.hm-ach-box.focused');
+        if (focusedAch) focusedAch.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+      } else if (activeJournalTab === 'townsfolk') {
+        clearPadFocusVisuals();
+        if (repDir === 'down') els.townsfolkScroll.scrollTop += 110;
+        else if (repDir === 'up') els.townsfolkScroll.scrollTop -= 110;
+      } else if (activeJournalTab === 'farm') {
+        clearPadFocusVisuals();
+        if (repDir === 'down') els.farmScroll.scrollTop += 110;
+        else if (repDir === 'up') els.farmScroll.scrollTop -= 110;
+      } else if (activeJournalTab === 'almanac') {
+        clearPadFocusVisuals();
+        if (repDir === 'down') els.almanacScroll.scrollTop += 120;
+        else if (repDir === 'up') els.almanacScroll.scrollTop -= 120;
+        else if (repDir === 'right' || repDir === 'left') {
+          const filters = els.almanacFilterBtns;
+          if (filters.length > 0) {
+            const cur = Math.max(0, filters.findIndex((b) => b.classList.contains('active')));
+            const nxt = (cur + (repDir === 'right' ? 1 : filters.length - 1)) % filters.length;
+            filters[nxt].click();
+          }
+        }
+      } else if (activeJournalTab === 'player') {
+        if (repDir === 'down' || repDir === 'up') {
+          const list = getFocusableElementsForContext('player');
+          if (list.length > 0) {
+            const cur = padFocusIdxByContext.player ?? -1;
+            setPadFocusIndex('player', cur + (repDir === 'down' ? 1 : -1));
+          } else {
+            els.panelPlayer.scrollTop += repDir === 'down' ? 90 : -90;
+          }
+        } else if (confirm && !uiPadPrevConfirm) {
+          const target = getFocusedPadElement('player');
+          if (target) target.click();
+        }
+      } else if (activeJournalTab === 'settings') {
+        const curEl = getFocusedPadElement('settings');
+        if (curEl && curEl.id === 'hm-vol-master' && (repDir === 'left' || repDir === 'right')) {
+          adjustVolumeFromPad(repDir === 'right' ? 5 : -5);
+        } else if (repDir === 'down' || repDir === 'up') {
+          const cur = padFocusIdxByContext.settings ?? -1;
+          setPadFocusIndex('settings', cur + (repDir === 'down' ? 1 : -1));
+        } else if (repDir === 'left' || repDir === 'right') {
+          const cur = padFocusIdxByContext.settings ?? -1;
+          setPadFocusIndex('settings', cur + (repDir === 'right' ? 1 : -1));
+        } else if (confirm && !uiPadPrevConfirm && curEl) {
+          if (curEl.tagName === 'INPUT') adjustVolumeFromPad(5);
+          else {
+            curEl.click();
+            // Re-sync focus highlight if Quick Save buttons refreshed
+            setPadFocusIndex('settings', padFocusIdxByContext.settings ?? 0);
+          }
+        } else if (!curEl?.classList?.contains('hm-pad-focus')) {
+          // Ensure visible focus when first landing on Settings via controller
+        }
+      } else if (activeJournalTab === 'dev') {
+        if (repDir === 'down' || repDir === 'right') {
+          const cur = padFocusIdxByContext.dev ?? -1;
+          setPadFocusIndex('dev', cur + 1);
+        } else if (repDir === 'up' || repDir === 'left') {
+          const cur = padFocusIdxByContext.dev ?? 0;
+          setPadFocusIndex('dev', cur - 1);
+        } else if (confirm && !uiPadPrevConfirm) {
+          const target = getFocusedPadElement('dev');
+          if (target) target.click();
+        }
       }
 
       uiPadNavPrev = { left, right, up, down, lb, rb, back };
+      uiPadPrevConfirm = confirm;
+      uiPadPrevAltL = xBtn;
+      uiPadPrevAltR = yBtn;
+      uiPadPrevMapBack = false;
+    } else if (menuState === 'keybinds' && pads.length > 0) {
+      const p = pads[0];
+      const left = Boolean(p.buttons[14]?.pressed || (p.axes?.[0] ?? 0) < -0.55);
+      const right = Boolean(p.buttons[15]?.pressed || (p.axes?.[0] ?? 0) > 0.55);
+      const up = Boolean(p.buttons[12]?.pressed || (p.axes?.[1] ?? 0) < -0.55);
+      const down = Boolean(p.buttons[13]?.pressed || (p.axes?.[1] ?? 0) > 0.55);
+      const confirmIdx = Number.isNaN(parseInt(bindings.btns.a, 10)) ? 1 : parseInt(bindings.btns.a, 10);
+      const backIdx = Number.isNaN(parseInt(bindings.btns.b, 10)) ? 0 : parseInt(bindings.btns.b, 10);
+      const confirm = Boolean(p.buttons[confirmIdx]?.pressed);
+      const back = Boolean(p.buttons[backIdx]?.pressed);
+      const repDir = computeRepeatDirection(left, right, up, down);
+
+      if (back && !uiPadNavPrev.back) {
+        clearPadFocusVisuals();
+        openJournalMenu('settings');
+      } else if (repDir === 'down') {
+        const cur = padFocusIdxByContext.keybinds ?? -2;
+        setPadFocusIndex('keybinds', cur + 2);
+      } else if (repDir === 'up') {
+        const cur = padFocusIdxByContext.keybinds ?? 2;
+        setPadFocusIndex('keybinds', cur - 2);
+      } else if (repDir === 'right') {
+        const cur = padFocusIdxByContext.keybinds ?? -1;
+        setPadFocusIndex('keybinds', cur + 1);
+      } else if (repDir === 'left') {
+        const cur = padFocusIdxByContext.keybinds ?? 1;
+        setPadFocusIndex('keybinds', cur - 1);
+      } else if (confirm && !uiPadPrevConfirm) {
+        const target = getFocusedPadElement('keybinds');
+        if (target) target.click();
+      }
+
+      uiPadNavPrev = { left, right, up, down, lb: false, rb: false, back };
+      uiPadPrevConfirm = confirm;
+      uiPadPrevMapBack = false;
+    } else if (menuState === 'map' && pads.length > 0) {
+      const p = pads[0];
+      const backIdx = Number.isNaN(parseInt(bindings.btns.b, 10)) ? 0 : parseInt(bindings.btns.b, 10);
+      const back = Boolean(p.buttons[backIdx]?.pressed);
+      if (back && !uiPadPrevMapBack) closeMenus();
+      uiPadPrevMapBack = back;
+      clearPadFocusVisuals();
+      padRepeatState.dir = null;
+      uiPadNavPrev = { left: false, right: false, up: false, down: false, lb: false, rb: false, back: false };
+      uiPadPrevConfirm = false;
     } else if (menuState === 'summary' && pads.length > 0) {
       const p = pads[0];
+      const up = Boolean(p.buttons[12]?.pressed || (p.axes?.[1] ?? 0) < -0.55);
+      const down = Boolean(p.buttons[13]?.pressed || (p.axes?.[1] ?? 0) > 0.55);
+      const repDir = computeRepeatDirection(false, false, up, down);
+      const summaryScroll = els.summaryMenu.querySelector('.hm-summary-scroll');
+      if (summaryScroll && repDir === 'down') summaryScroll.scrollTop += 90;
+      else if (summaryScroll && repDir === 'up') summaryScroll.scrollTop -= 90;
       const dismiss = Boolean(p.buttons[0]?.pressed || p.buttons[1]?.pressed || p.buttons[9]?.pressed);
       if (dismiss && !summaryPadPrevClose) closeMenus();
       summaryPadPrevClose = dismiss;
       uiPadNavPrev = { left: false, right: false, up: false, down: false, lb: false, rb: false, back: false };
+      uiPadPrevConfirm = false;
+      uiPadPrevMapBack = false;
     } else {
       summaryPadPrevClose = false;
+      padRepeatState.dir = null;
       uiPadNavPrev = { left: false, right: false, up: false, down: false, lb: false, rb: false, back: false };
+      uiPadPrevConfirm = false;
+      uiPadPrevAltL = false;
+      uiPadPrevAltR = false;
+      uiPadPrevMapBack = false;
+      clearPadFocusVisuals();
     }
   }
   // Sprint Mode = Toggle: also allow controller Run button to toggle latch during free-walk

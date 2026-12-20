@@ -1,6 +1,6 @@
 // Persistent Keyboard & Controller Keybind Manager + RetroArch live config sync.
 
-const STORAGE_KEY = 'hm_snes_keybinds_v2';
+const STORAGE_KEY = 'hm_snes_keybinds_v3';
 const RETROARCH_CFG_PATH = '/home/web_user/retroarch/userdata/retroarch.cfg';
 
 export const SNES_ACTIONS = [
@@ -12,15 +12,15 @@ export const SNES_ACTIONS = [
   { id: 'b',       label: 'Run/Cancel',      defaultKey: 'shift',  defaultBtn: '0'  },
   { id: 'y',       label: 'Use Tool',        defaultKey: 'space',  defaultBtn: '2'  },
   { id: 'x',       label: 'Swap Item',       defaultKey: 'r',      defaultBtn: '3'  },
-  { id: 'l',       label: 'Whistle Dog',     defaultKey: 'q',      defaultBtn: '4'  },
-  { id: 'r',       label: 'Whistle Horse',   defaultKey: 'f',      defaultBtn: '5'  },
-  { id: 'start',   label: 'Start',           defaultKey: 'enter',  defaultBtn: '9'  },
-  { id: 'select',  label: 'Select',          defaultKey: 'rshift', defaultBtn: '8'  },
-  { id: 'map',          label: 'Area Map',        defaultKey: 'm',      defaultBtn: 'nul', isUiAction: true },
-  { id: 'journal',      label: 'Main Menu',       defaultKey: 'tab',    defaultBtn: '9', isUiAction: true },
+  { id: 'l',             label: 'Whistle Dog',     defaultKey: 'q',      defaultBtn: '6'  },
+  { id: 'r',             label: 'Whistle Horse',   defaultKey: 'f',      defaultBtn: '7'  },
+  { id: 'start',         label: 'Start',           defaultKey: 'enter',  defaultBtn: '9'  },
+  { id: 'select',        label: 'Select',          defaultKey: 'rshift', defaultBtn: 'nul' },
+  { id: 'map',           label: 'Area Map',        defaultKey: 'm',      defaultBtn: '5', isUiAction: true },
+  { id: 'journal',       label: 'Main Menu',       defaultKey: 'tab',    defaultBtn: '9', isUiAction: true },
   { id: 'open_journal',  label: 'Journal',         defaultKey: 'j',      defaultBtn: 'nul', isUiAction: true },
-  { id: 'open_player',   label: 'Player',          defaultKey: 'c',      defaultBtn: 'nul', isUiAction: true },
-  { id: 'toggle_target', label: 'Tile Target',     defaultKey: 't',      defaultBtn: 'nul', isUiAction: true },
+  { id: 'open_player',   label: 'Player',          defaultKey: 'c',      defaultBtn: '4', isUiAction: true },
+  { id: 'toggle_target', label: 'Tile Target',     defaultKey: 't',      defaultBtn: '8', isUiAction: true },
 ];
 
 // Map KeyboardEvent.code -> RetroArch retroarch.cfg key name

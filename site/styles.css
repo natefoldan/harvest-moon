@@ -3123,6 +3123,13 @@ code {
   color: #ffffff;
 }
 
+/* Unified controller focus highlight across all menus & tabs */
+.hm-pad-focus {
+  outline: 2px solid #ffe66d !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 3px rgba(255, 230, 109, 0.25) !important;
+}
+
 .hm-setting-toggle.on {
   border-color: rgba(165, 214, 107, 0.85);
   background: rgba(124, 179, 66, 0.28);
