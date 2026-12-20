@@ -3605,6 +3605,9 @@ async function bootEmulator(record, initialStateBlob = null) {
       style: {
         width: `${initialSize.width}px`,
         height: `${initialSize.height}px`,
+        outline: 'none',
+        border: '0',
+        boxShadow: 'none',
       },
       core: {
         name: 'snes9x',

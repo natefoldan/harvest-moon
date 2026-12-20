@@ -254,6 +254,12 @@ code {
   border: 0;
 }
 
+.viewport > canvas,
+.viewport > canvas:focus,
+.viewport > canvas:focus-visible,
+#canvas,
+#canvas:focus,
+#canvas:focus-visible,
 #game-canvas,
 #game-canvas:focus,
 #game-canvas:focus-visible {
@@ -261,6 +267,7 @@ code {
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   outline: none !important;
+  outline-width: 0 !important;
   border: 0 !important;
   box-shadow: none !important;
   background: #000;
