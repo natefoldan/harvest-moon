@@ -592,9 +592,17 @@ let hasEnteredGameplay = false;
 
 function updateStartHintsOverlay() {
   if (!els.startHints) return;
-  if (els.hintStart) els.hintStart.textContent = formatRetroArchKey(bindings.keys.start || 'enter');
-  if (els.hintConfirm) els.hintConfirm.textContent = formatRetroArchKey(bindings.keys.a || 'e');
-  if (els.hintDelete) els.hintDelete.textContent = formatRetroArchKey(bindings.keys.b || 'shift');
+  const pads = Array.from(navigator.getGamepads?.() ?? []).filter(Boolean);
+  const usePad = pads.length > 0;
+  if (usePad) {
+    if (els.hintStart) els.hintStart.textContent = formatGamepadBtn(bindings.btns.start || '9');
+    if (els.hintConfirm) els.hintConfirm.textContent = formatGamepadBtn(bindings.btns.a || '1');
+    if (els.hintDelete) els.hintDelete.textContent = formatGamepadBtn(bindings.btns.b || '0');
+  } else {
+    if (els.hintStart) els.hintStart.textContent = formatRetroArchKey(bindings.keys.start || 'enter');
+    if (els.hintConfirm) els.hintConfirm.textContent = formatRetroArchKey(bindings.keys.a || 'e');
+    if (els.hintDelete) els.hintDelete.textContent = formatRetroArchKey(bindings.keys.b || 'shift');
+  }
   const shouldShow = Boolean(emulator) && !hasEnteredGameplay && menuState === 'closed';
   els.startHints.hidden = !shouldShow;
 }
@@ -4015,6 +4023,7 @@ function updateGamepadUI() {
     els.padBadge.textContent = 'No Controller';
     els.padBadge.classList.remove('connected');
   }
+  updateStartHintsOverlay();
 }
 
 window.addEventListener('gamepadconnected', updateGamepadUI);
