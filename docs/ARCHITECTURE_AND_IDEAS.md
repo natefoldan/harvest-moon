@@ -168,19 +168,19 @@ Tasks are ordered roughly by **when a player first encounters or can start them*
 | Tool | Cost / How Obtained | Primary Use & Area of Effect | Stamina Cost | Notes |
 | :--- | :--- | :--- | :---: | :--- |
 | **Hoe** | Free *(Tool Shed start)* | Tills 1 soil tile; can unearth coins, moles, or Power Berries. | 2 | Required before planting any seeds. |
-| **Golden Hoe** | Free *(Fall Y1 Sprite event)* or 2,000G *(Tool Shop backup)* | Tills **6 tiles in a straight line** in one swing. | 4 | Huge time-saver for large crop fields. |
+| **Golden Hoe** | Free *(Fall Y1 Sprite event)* or 2,000G *(Tool Shop backup)* | Tills **6 tiles in a straight line** in one swing. | 8 | Huge time-saver for large crop fields. |
 | **Watering Can** | Free *(Tool Shed start)* | Waters 1 tilled/planted tile (holds 20 uses; refill at pond/well). | 2 | Crops require daily watering (except rainy days). |
-| **Sprinkler** | 2,000G *(Tool Shop, starting Summer 20)* | Waters a **3×3 square** around you; **never needs refilling**. | 2 | Replaces Watering Can permanently. |
+| **Sprinkler** | 2,000G *(Tool Shop, starting Summer 20)* | Waters a **3×3 square** around you; **never needs refilling**. | 8 | Replaces Watering Can permanently. |
 | **Sickle** | Free *(Tool Shed start)* | Cuts weeds, withered crops, and 1 tile of mature grass into Fodder. | 2 | Cutting mature grass automatically adds to Barn Fodder. |
-| **Golden Sickle** | Free *(Summer Y1 underground tree-hole Sprite event)* | Cuts a **3×3 square** of grass/weeds in one swing. | 4 | Rapidly stocks Barn Fodder. |
+| **Golden Sickle** | Free *(Summer Y1 underground tree-hole Sprite event)* | Cuts a **3×3 square** of grass/weeds in one swing. | 8 | Rapidly stocks Barn Fodder. |
 | **Axe** | Free *(Tool Shed start)* | Chops branches (1 hit) and tree stumps (6 hits) into Lumber. | 2 | 1 stump = 6 Lumber (needed for house extensions & fences). |
-| **Golden Axe** | Free *(Winter Y1 Goddess Pond truth event)* | Chops tree stumps in a **single hit**. | 4 | Fastest way to farm 750 Lumber for 2nd House Extension. |
+| **Golden Axe** | Free *(Winter Y1 Goddess Pond truth event)* | Chops tree stumps in a **single hit**. | 8 | Fastest way to farm 750 Lumber for 2nd House Extension. |
 | **Hammer** | Free *(Tool Shed start)* | Smashes small stones (1 hit) and large boulders (6 hits); repairs broken fences. | 2 | Also used on the Crossroads Chicken Statue. |
 | **Golden Hammer** | Free *(Winter Y1 Carpenter borrow event)* | Smashes large boulders in a **single hit**. | 4 | Clears farm/mountain boulders effortlessly. |
-| **Brush** | 800G *(Tool Shop)* | Brushes Cows daily to raise happiness & upgrade milk size. | 2 | Essential for reaching Medium/Large Milk. |
-| **Milker** | 1,800G *(Tool Shop)* | Milks adult, healthy, non-pregnant Cows once per day. | 2 | Produces Small, Medium, or Large Milk by cow affection. |
-| **Cow Bell** | Free *(included with 1st Cow)* | Calls nearby Cows toward you (useful for grazing/barn herding). | 0 | Stored in Tool Shed. |
-| **Paint** | 500G *(Tool Shop, after 2nd House Extension)* | Repaints your deluxe farmhouse roof/walls. | 0 | Contributes to final evaluation score. |
+| **Brush** | 800G *(Tool Shop)* | Brushes Cows daily to raise happiness & upgrade milk size. | 1 | Essential for reaching Medium/Large Milk. |
+| **Milker** | 1,800G *(Tool Shop)* | Milks adult, healthy, non-pregnant Cows once per day. | 0 | Produces Small, Medium, or Large Milk by cow affection. |
+| **Cow Bell** | Free *(included with 1st Cow)* | Calls nearby Cows toward you (useful for grazing/barn herding). | 1 | Stored in Tool Shed. |
+| **Paint** | 500G *(Tool Shop, after 2nd House Extension)* | Repaints your deluxe farmhouse roof/walls. | 2 | Contributes to final evaluation score. |
 
 ---
 
