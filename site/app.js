@@ -61,7 +61,7 @@ import {
   loadGraphicsPrefs,
   saveGraphicsPrefs,
   GraphicsEngine,
-} from './graphics.js?v=20261221b';
+} from './graphics.js?v=20261221c';
 
 const els = {
   appShell: document.getElementById('app-shell'),
@@ -179,6 +179,7 @@ const els = {
   graphicsTitle: document.getElementById('hm-graphics-title'),
   btnGfxReset: document.getElementById('hm-btn-gfx-reset'),
   gfxShaderNote: document.getElementById('hm-gfx-shader-note'),
+  gfxAtmoStatus: document.getElementById('hm-gfx-atmo-status'),
   jsubActive: document.getElementById('hm-jsub-active'),
   jsubPast: document.getElementById('hm-jsub-past'),
   berriesTitle: document.getElementById('hm-berries-title'),
@@ -586,6 +587,18 @@ function fitMapFrame(pixelW, pixelH) {
   const drawH = Math.max(128, Math.floor(pixelH * ratio));
   els.mapFrame.style.width = `${drawW}px`;
   els.mapFrame.style.height = `${drawH}px`;
+}
+
+function ensureCanvasPreserveDrawingBuffer(canvas) {
+  if (!canvas || canvas.__hmPreservePatched) return;
+  const origGetContext = canvas.getContext.bind(canvas);
+  canvas.getContext = function patchedGetContext(type, attrs) {
+    if (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl') {
+      return origGetContext(type, { ...(attrs || {}), preserveDrawingBuffer: true });
+    }
+    return origGetContext(type, attrs);
+  };
+  canvas.__hmPreservePatched = true;
 }
 
 function attachResizeHandling() {
@@ -1037,6 +1050,24 @@ function renderGraphicsView() {
   if (!els.panelGraphics) return;
   const shaderOk = graphicsEngine.isShaderSupported();
   if (els.gfxShaderNote) els.gfxShaderNote.hidden = shaderOk;
+  if (els.gfxAtmoStatus) {
+    const wram = wramBridge?.getWramView() ?? null;
+    if (!wram || wram[0x000022] > 0x3a) {
+      els.gfxAtmoStatus.textContent = 'Waiting for gameplay...';
+    } else {
+      const seasonNames = ['Spring', 'Summer', 'Autumn', 'Winter'];
+      const mapId = wram[0x000022];
+      const outdoor = (mapId >= 0x00 && mapId <= 0x14) || (mapId >= 0x31 && mapId <= 0x3a);
+      const season = seasonNames[wram[0x011f19]] ?? 'Spring';
+      const hour = wram[0x011f1c];
+      const min = Math.floor((Math.max(0, Math.min(14, wram[0x011f1d])) / 15) * 60);
+      const h12 = hour % 12 === 0 ? 12 : hour % 12;
+      const ampm = hour < 12 ? 'AM' : 'PM';
+      const wf = wram[0x000196] | (wram[0x000197] << 8);
+      const weather = (wf & 0x0008) ? 'Snow' : ((wf & 0x0002) || (wf & 0x0310)) ? 'Rain' : 'Clear';
+      els.gfxAtmoStatus.textContent = `${season} · ${h12}:${String(min).padStart(2, '0')} ${ampm} · ${weather} · ${outdoor ? 'Outdoors' : 'Indoors'}`;
+    }
+  }
   const shaderKeys = new Set([
     'sharpBilinear', 'edgeSmooth', 'crtBloomCurve', 'dedither',
     'richGrass', 'warmSoilWood', 'deepWater', 'tameSnow', 'autoSeasonal',
@@ -4030,6 +4061,7 @@ async function bootEmulator(record, initialStateBlob = null) {
       launchOpts.state = initialStateBlob;
     }
 
+    ensureCanvasPreserveDrawingBuffer(els.canvas);
     emulator = await Nostalgist.launch(launchOpts);
 
     // Ensure RetroArch savestate directory exists in Emscripten virtual FS

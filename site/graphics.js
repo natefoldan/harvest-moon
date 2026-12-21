@@ -146,6 +146,7 @@ const FRAG_SRC = `
   precision mediump float;
   uniform sampler2D u_tex;
   uniform vec2 u_srcSize;
+  uniform vec2 u_snesSize;
   uniform vec2 u_dstSize;
   uniform float u_time;
   uniform float u_season;
@@ -195,26 +196,26 @@ const FRAG_SRC = `
   }
 
   vec3 sampleBase(vec2 uv) {
-    vec2 inv = 1.0 / u_srcSize;
-    vec2 sUv = u_sharp > 0.5 ? sharpUv(uv, u_srcSize, u_dstSize) : uv;
+    vec2 inv = 1.0 / u_snesSize;
+    vec2 sUv = u_sharp > 0.5 ? sharpUv(uv, u_snesSize, u_dstSize) : uv;
     vec3 col = texture2D(u_tex, sUv).rgb;
 
     if (u_dedither > 0.5) {
-      vec3 l = texture2D(u_tex, sUv - vec2(inv.x * 0.65, 0.0)).rgb;
-      vec3 r = texture2D(u_tex, sUv + vec2(inv.x * 0.65, 0.0)).rgb;
-      col = col * 0.56 + (l + r) * 0.22;
+      vec3 l = texture2D(u_tex, sUv - vec2(inv.x * 0.75, 0.0)).rgb;
+      vec3 r = texture2D(u_tex, sUv + vec2(inv.x * 0.75, 0.0)).rgb;
+      col = col * 0.52 + (l + r) * 0.24;
     }
 
     if (u_smooth > 0.5) {
-      // Lightweight smart edge-aware smoothing (EPX-inspired)
-      vec3 n = texture2D(u_tex, uv + vec2(0.0, -inv.y * 0.55)).rgb;
-      vec3 s = texture2D(u_tex, uv + vec2(0.0,  inv.y * 0.55)).rgb;
-      vec3 w = texture2D(u_tex, uv + vec2(-inv.x * 0.55, 0.0)).rgb;
-      vec3 e = texture2D(u_tex, uv + vec2( inv.x * 0.55, 0.0)).rgb;
+      // Lightweight smart edge-aware smoothing (EPX-inspired) at SNES pixel scale
+      vec3 n = texture2D(u_tex, uv + vec2(0.0, -inv.y * 0.65)).rgb;
+      vec3 s = texture2D(u_tex, uv + vec2(0.0,  inv.y * 0.65)).rgb;
+      vec3 w = texture2D(u_tex, uv + vec2(-inv.x * 0.65, 0.0)).rgb;
+      vec3 e = texture2D(u_tex, uv + vec2( inv.x * 0.65, 0.0)).rgb;
       vec3 avg = (n + s + w + e) * 0.25;
       float diff = length(col - avg);
-      float k = smoothstep(0.0, 0.26, 0.26 - diff);
-      col = mix(col, mix(col, avg, 0.55), k * 0.72);
+      float k = smoothstep(0.0, 0.30, 0.30 - diff);
+      col = mix(col, mix(col, avg, 0.65), k * 0.78);
     }
 
     return col;
@@ -296,20 +297,20 @@ const FRAG_SRC = `
     vec3 col = sampleBase(uv);
 
     if (u_crt > 0.5) {
-      vec2 inv = 1.0 / u_srcSize;
-      // Subtle phosphor bloom from neighbors
+      vec2 inv = 1.0 / u_snesSize;
+      // Subtle phosphor bloom from neighbors at SNES pixel scale
       vec3 bloom = (
-        texture2D(u_tex, uv + vec2(-inv.x * 1.4, 0.0)).rgb +
-        texture2D(u_tex, uv + vec2( inv.x * 1.4, 0.0)).rgb +
-        texture2D(u_tex, uv + vec2(0.0, -inv.y * 1.4)).rgb +
-        texture2D(u_tex, uv + vec2(0.0,  inv.y * 1.4)).rgb
+        texture2D(u_tex, uv + vec2(-inv.x * 1.15, 0.0)).rgb +
+        texture2D(u_tex, uv + vec2( inv.x * 1.15, 0.0)).rgb +
+        texture2D(u_tex, uv + vec2(0.0, -inv.y * 1.15)).rgb +
+        texture2D(u_tex, uv + vec2(0.0,  inv.y * 1.15)).rgb
       ) * 0.25;
-      col += max(bloom - 0.35, 0.0) * 0.28;
+      col += max(bloom - 0.30, 0.0) * 0.32;
       // Slight curved tube corner shadow
-      vec2 edge = smoothstep(vec2(0.0), vec2(0.03), uv) * smoothstep(vec2(0.0), vec2(0.03), 1.0 - uv);
-      col *= (0.72 + 0.28 * edge.x * edge.y);
-      // Very gentle scanline modulation
-      float scan = 0.94 + 0.06 * sin(uv.y * u_srcSize.y * 6.2831853);
+      vec2 edge = smoothstep(vec2(0.0), vec2(0.035), uv) * smoothstep(vec2(0.0), vec2(0.035), 1.0 - uv);
+      col *= (0.68 + 0.32 * edge.x * edge.y);
+      // Gentle SNES 224p scanline wave
+      float scan = 0.90 + 0.10 * sin(uv.y * u_snesSize.y * 6.2831853);
       col *= scan;
     }
 
@@ -410,7 +411,7 @@ export class GraphicsEngine {
 
       const u = {};
       for (const name of [
-        'u_tex', 'u_srcSize', 'u_dstSize', 'u_time', 'u_season',
+        'u_tex', 'u_srcSize', 'u_snesSize', 'u_dstSize', 'u_time', 'u_season',
         'u_sharp', 'u_smooth', 'u_crt', 'u_dedither',
         'u_richGrass', 'u_warmSoil', 'u_deepWater', 'u_tameSnow', 'u_autoSeason',
       ]) {
@@ -516,39 +517,44 @@ export class GraphicsEngine {
       sc.hidden = false;
       gl.viewport(0, 0, targetW, targetH);
       gl.bindTexture(gl.TEXTURE_2D, this.tex);
+      let glUploadOk = true;
       try {
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sourceCanvas);
       } catch {
-        // Ignore transient WebGL upload failures
-        return;
+        glUploadOk = false;
       }
 
-      const filterMode =
-        prefs.sharpBilinear || prefs.edgeSmooth || prefs.crtBloomCurve || prefs.dedither
-          ? gl.LINEAR
-          : gl.NEAREST;
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filterMode);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filterMode);
+      if (glUploadOk) {
+        const filterMode =
+          prefs.sharpBilinear || prefs.edgeSmooth || prefs.crtBloomCurve || prefs.dedither
+            ? gl.LINEAR
+            : gl.NEAREST;
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filterMode);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filterMode);
 
-      const u = this.uniforms;
-      gl.uniform1i(u.u_tex, 0);
-      gl.uniform2f(u.u_srcSize, sourceCanvas.width || 256, sourceCanvas.height || 224);
-      gl.uniform2f(u.u_dstSize, targetW, targetH);
-      gl.uniform1f(u.u_time, now * 0.001);
-      gl.uniform1f(u.u_season, season);
+        const u = this.uniforms;
+        gl.uniform1i(u.u_tex, 0);
+        gl.uniform2f(u.u_srcSize, sourceCanvas.width || 256, sourceCanvas.height || 224);
+        gl.uniform2f(u.u_snesSize, 256.0, 224.0);
+        gl.uniform2f(u.u_dstSize, targetW, targetH);
+        gl.uniform1f(u.u_time, now * 0.001);
+        gl.uniform1f(u.u_season, season);
 
-      gl.uniform1f(u.u_sharp, prefs.sharpBilinear ? 1 : 0);
-      gl.uniform1f(u.u_smooth, prefs.edgeSmooth ? 1 : 0);
-      gl.uniform1f(u.u_crt, prefs.crtBloomCurve ? 1 : 0);
-      gl.uniform1f(u.u_dedither, prefs.dedither ? 1 : 0);
+        gl.uniform1f(u.u_sharp, prefs.sharpBilinear ? 1 : 0);
+        gl.uniform1f(u.u_smooth, prefs.edgeSmooth ? 1 : 0);
+        gl.uniform1f(u.u_crt, prefs.crtBloomCurve ? 1 : 0);
+        gl.uniform1f(u.u_dedither, prefs.dedither ? 1 : 0);
 
-      gl.uniform1f(u.u_richGrass, prefs.richGrass ? 1 : 0);
-      gl.uniform1f(u.u_warmSoil, prefs.warmSoilWood ? 1 : 0);
-      gl.uniform1f(u.u_deepWater, prefs.deepWater ? 1 : 0);
-      gl.uniform1f(u.u_tameSnow, prefs.tameSnow ? 1 : 0);
-      gl.uniform1f(u.u_autoSeason, prefs.autoSeasonal ? 1 : 0);
+        gl.uniform1f(u.u_richGrass, prefs.richGrass ? 1 : 0);
+        gl.uniform1f(u.u_warmSoil, prefs.warmSoilWood ? 1 : 0);
+        gl.uniform1f(u.u_deepWater, prefs.deepWater ? 1 : 0);
+        gl.uniform1f(u.u_tameSnow, prefs.tameSnow ? 1 : 0);
+        gl.uniform1f(u.u_autoSeason, prefs.autoSeasonal ? 1 : 0);
 
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      } else {
+        sc.hidden = true;
+      }
     } else if (this.shaderCanvas) {
       this.shaderCanvas.hidden = true;
     }
@@ -573,22 +579,28 @@ export class GraphicsEngine {
     const timeOfDay = hour + (rawMin / 15);
     const isRain = (weatherFlags & 0x0002) !== 0 || (weatherFlags & 0x0310) !== 0;
     const isSnow = (weatherFlags & 0x0008) !== 0;
+    const isDusk = timeOfDay >= 17.5 && timeOfDay < 19.0;
     const isNight = timeOfDay >= 19.0 || timeOfDay < 5.5;
+    const pxScale = Math.max(1, rect.lw / 480);
 
     // 1. Time-of-day tint
     if (prefs.timeOfDayTint) {
       if (outdoor) {
-        if (timeOfDay >= 5.5 && timeOfDay < 8.0) {
-          const a = (1 - (timeOfDay - 5.5) / 2.5) * 0.14;
-          ctx.fillStyle = `rgba(255, 200, 140, ${a.toFixed(3)})`;
+        if (timeOfDay >= 5.5 && timeOfDay < 8.5) {
+          const a = (1 - (timeOfDay - 5.5) / 3.0) * 0.18 + 0.03;
+          ctx.fillStyle = `rgba(255, 206, 145, ${a.toFixed(3)})`;
           ctx.fillRect(0, 0, rect.lw, rect.lh);
-        } else if (timeOfDay >= 16.0 && timeOfDay < 19.0) {
-          const t = (timeOfDay - 16.0) / 3.0;
-          const a = Math.sin(t * Math.PI) * 0.22;
-          ctx.fillStyle = `rgba(255, 148, 72, ${a.toFixed(3)})`;
+        } else if (timeOfDay >= 8.5 && timeOfDay < 15.5) {
+          // Very subtle warm sunlight veil during the day
+          ctx.fillStyle = 'rgba(255, 240, 200, 0.05)';
+          ctx.fillRect(0, 0, rect.lw, rect.lh);
+        } else if (timeOfDay >= 15.5 && timeOfDay < 19.0) {
+          const t = (timeOfDay - 15.5) / 3.5;
+          const a = 0.06 + Math.sin(t * Math.PI) * 0.24;
+          ctx.fillStyle = `rgba(255, 140, 65, ${a.toFixed(3)})`;
           ctx.fillRect(0, 0, rect.lw, rect.lh);
         } else if (isNight) {
-          ctx.fillStyle = 'rgba(20, 32, 74, 0.22)';
+          ctx.fillStyle = 'rgba(18, 30, 78, 0.28)';
           ctx.fillRect(0, 0, rect.lw, rect.lh);
         }
       } else if (isNight) {
@@ -597,15 +609,20 @@ export class GraphicsEngine {
           rect.lw * 0.5, rect.lh * 0.48, rect.lw * 0.08,
           rect.lw * 0.5, rect.lh * 0.5, rect.lw * 0.65,
         );
-        grad.addColorStop(0, 'rgba(255, 188, 100, 0.06)');
-        grad.addColorStop(1, 'rgba(18, 12, 24, 0.18)');
+        grad.addColorStop(0, 'rgba(255, 192, 110, 0.10)');
+        grad.addColorStop(1, 'rgba(18, 12, 24, 0.22)');
         ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, rect.lw, rect.lh);
+      } else {
+        // Very subtle warm lamp light indoors during the day
+        ctx.fillStyle = 'rgba(255, 224, 170, 0.04)';
         ctx.fillRect(0, 0, rect.lw, rect.lh);
       }
     }
 
-    // 2. Night fireflies (outdoors Spring/Summer/Autumn when clear)
-    if (prefs.nightFireflies && outdoor && isNight && !isRain && !isSnow && season !== 3) {
+    // 2. Night & dusk fireflies (outdoors Spring/Summer/Autumn when clear)
+    if (prefs.nightFireflies && outdoor && (isNight || isDusk) && !isRain && !isSnow && season !== 3) {
+      const duskFade = isNight ? 1.0 : Math.min(1, (timeOfDay - 17.5) / 1.5);
       for (const f of this.fireflies) {
         f.x += f.vx * dt;
         f.y += f.vy * dt + Math.sin(now * 0.001 + f.phase) * 0.004 * dt;
@@ -613,12 +630,13 @@ export class GraphicsEngine {
         if (f.x > 1.05) f.x = -0.05;
         if (f.y < 0.08) f.y = 0.88;
         if (f.y > 0.92) f.y = 0.15;
-        const glow = 0.3 + 0.7 * Math.max(0, Math.sin(now * 0.002 * f.speed + f.phase));
+        const glow = (0.35 + 0.65 * Math.max(0, Math.sin(now * 0.002 * f.speed + f.phase))) * duskFade;
         const gx = f.x * rect.lw;
         const gy = f.y * rect.lh;
-        const r = Math.max(4, rect.lw * 0.008);
+        const r = Math.max(7, rect.lw * 0.015);
         const rad = ctx.createRadialGradient(gx, gy, 0.5, gx, gy, r);
-        rad.addColorStop(0, `rgba(255, 248, 165, ${(0.85 * glow).toFixed(3)})`);
+        rad.addColorStop(0, `rgba(255, 250, 175, ${(0.95 * glow).toFixed(3)})`);
+        rad.addColorStop(0.45, `rgba(255, 232, 100, ${(0.45 * glow).toFixed(3)})`);
         rad.addColorStop(1, 'rgba(255, 230, 90, 0)');
         ctx.fillStyle = rad;
         ctx.beginPath();
@@ -627,51 +645,85 @@ export class GraphicsEngine {
       }
     }
 
-    // 3. Seasonal drifting particles (Spring petals & Autumn leaves on clear days)
-    if (prefs.seasonalParticles && outdoor && !isRain && !isSnow && (season === 0 || season === 2)) {
-      const color = season === 0 ? 'rgba(255, 198, 218, 0.75)' : 'rgba(232, 134, 52, 0.72)';
-      ctx.fillStyle = color;
+    // 3. Seasonal drifting particles (outdoors on clear days, all 4 seasons)
+    if (prefs.seasonalParticles && outdoor && !isRain && !isSnow) {
       for (const p of this.particles) {
-        p.y += p.speedY * dt;
-        p.x += (p.driftX + Math.sin(now * 0.0015 + p.phase) * 0.025) * dt;
+        const s = p.size * pxScale;
+        if (season === 0) {
+          // Spring: pink blossom petals
+          p.y += p.speedY * dt;
+          p.x += (p.driftX + Math.sin(now * 0.0015 + p.phase) * 0.03) * dt;
+          ctx.fillStyle = 'rgba(255, 200, 222, 0.82)';
+          ctx.save();
+          ctx.translate(p.x * rect.lw, p.y * rect.lh);
+          ctx.rotate(now * 0.0012 + p.phase);
+          ctx.fillRect(-s * 1.1, -s * 0.55, s * 2.2, s * 1.1);
+          ctx.restore();
+        } else if (season === 1) {
+          // Summer: soft sunlit pollen motes
+          p.y -= p.speedY * 0.35 * dt;
+          p.x += (p.driftX + Math.sin(now * 0.001 + p.phase) * 0.02) * dt;
+          const alpha = 0.25 + 0.3 * Math.sin(now * 0.002 + p.phase);
+          ctx.fillStyle = `rgba(255, 246, 185, ${alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(p.x * rect.lw, p.y * rect.lh, Math.max(1.8, s * 0.65), 0, Math.PI * 2);
+          ctx.fill();
+        } else if (season === 2) {
+          // Autumn: drifting amber/copper leaves
+          p.y += p.speedY * 1.15 * dt;
+          p.x += (p.driftX + Math.sin(now * 0.0016 + p.phase) * 0.04) * dt;
+          ctx.fillStyle = p.phase > Math.PI ? 'rgba(235, 132, 46, 0.85)' : 'rgba(218, 86, 48, 0.80)';
+          ctx.save();
+          ctx.translate(p.x * rect.lw, p.y * rect.lh);
+          ctx.rotate(now * 0.0015 + p.phase);
+          ctx.fillRect(-s * 1.2, -s * 0.65, s * 2.4, s * 1.3);
+          ctx.restore();
+        } else {
+          // Winter: delicate clear-day frost sparkles
+          p.y += p.speedY * 0.55 * dt;
+          p.x += Math.sin(now * 0.001 + p.phase) * 0.015 * dt;
+          const tw = 0.2 + 0.5 * Math.max(0, Math.sin(now * 0.003 + p.phase));
+          ctx.fillStyle = `rgba(225, 242, 255, ${tw.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(p.x * rect.lw, p.y * rect.lh, Math.max(1.5, s * 0.5), 0, Math.PI * 2);
+          ctx.fill();
+        }
         if (p.y > 1.05) { p.y = -0.04; p.x = Math.random(); }
+        if (p.y < -0.06) { p.y = 1.04; p.x = Math.random(); }
         if (p.x < -0.05) p.x = 1.05;
         if (p.x > 1.05) p.x = -0.05;
-        ctx.save();
-        ctx.translate(p.x * rect.lw, p.y * rect.lh);
-        ctx.rotate(now * 0.0012 + p.phase);
-        ctx.fillRect(-p.size, -p.size * 0.5, p.size * 2, p.size);
-        ctx.restore();
       }
     }
 
     // 4. Ambient rain / snow polish synced to live weather
     if (prefs.weatherPolish && outdoor && (isRain || isSnow)) {
       if (isRain) {
-        ctx.strokeStyle = 'rgba(180, 215, 255, 0.30)';
-        ctx.lineWidth = 1.2;
+        ctx.fillStyle = 'rgba(110, 145, 190, 0.08)';
+        ctx.fillRect(0, 0, rect.lw, rect.lh);
+        ctx.strokeStyle = 'rgba(190, 225, 255, 0.42)';
+        ctx.lineWidth = Math.max(1.2, pxScale * 0.85);
         ctx.beginPath();
         for (const p of this.particles) {
-          p.y += (0.9 + p.speedY * 5) * dt;
-          p.x -= 0.16 * dt;
+          p.y += (0.95 + p.speedY * 5) * dt;
+          p.x -= 0.18 * dt;
           if (p.y > 1.05) { p.y = -0.05; p.x = Math.random(); }
           if (p.x < -0.05) p.x = 1.05;
           const rx = p.x * rect.lw;
           const ry = p.y * rect.lh;
           ctx.moveTo(rx, ry);
-          ctx.lineTo(rx - 4, ry + 13);
+          ctx.lineTo(rx - 5 * pxScale, ry + 16 * pxScale);
         }
         ctx.stroke();
       } else if (isSnow) {
-        ctx.fillStyle = 'rgba(240, 248, 255, 0.55)';
+        ctx.fillStyle = 'rgba(242, 248, 255, 0.72)';
         for (const p of this.particles) {
-          p.y += (0.11 + p.speedY) * dt;
+          p.y += (0.12 + p.speedY) * dt;
           p.x += Math.sin(now * 0.001 + p.phase) * 0.03 * dt;
           if (p.y > 1.05) { p.y = -0.04; p.x = Math.random(); }
           if (p.x < -0.05) p.x = 1.05;
           if (p.x > 1.05) p.x = -0.05;
           ctx.beginPath();
-          ctx.arc(p.x * rect.lw, p.y * rect.lh, p.size * 0.85, 0, Math.PI * 2);
+          ctx.arc(p.x * rect.lw, p.y * rect.lh, Math.max(2, p.size * 0.9 * pxScale), 0, Math.PI * 2);
           ctx.fill();
         }
       }
