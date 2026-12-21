@@ -12,6 +12,7 @@ const OFF_SEASON        = 0x011f19; // $7F:1F19 (0:Spring, 1:Summer, 2:Fall, 3:W
 const OFF_DAY           = 0x011f1b; // $7F:1F1B
 const OFF_POWER_BERRIES = 0x011f36; // $7F:1F36 (0..10 total berries eaten)
 const OFF_FLAGS_64      = 0x011f64; // $7F:1F64
+const OFF_FLAGS_66      = 0x011f66; // $7F:1F66 (bit 0x2000 = fishing pond fish offered)
 const OFF_FLAGS_6A      = 0x011f6a; // $7F:1F6A
 
 function u16(wram, off) {
@@ -45,7 +46,8 @@ export const POWER_BERRIES = [
     title: 'Mountain Pond Secret',
     hint: 'The mountain pond is unusually peaceful. Perhaps returning your very first catch of the day brings good fortune.',
     checkFlag: null,
-    matchContext: (mapId) => mapId >= 0x10 && mapId <= 0x13,
+    matchContext: (mapId, _season, _day, wram) =>
+      mapId >= 0x10 && mapId <= 0x13 && Boolean(wram) && (u16(wram, OFF_FLAGS_66) & 0x2000) !== 0,
   },
   {
     id: 'mountain_stumps',
@@ -149,25 +151,31 @@ export class PowerBerryTracker {
     let newlyCollected = null;
 
     // 1. Check all exact WRAM bit flags first
+    let flaggedThisTick = 0;
     for (const def of POWER_BERRIES) {
       if (def.checkFlag && def.checkFlag(wram)) {
         if (!this.persisted.collected[def.id]) {
           this.persisted.collected[def.id] = Date.now();
           dirty = true;
+          flaggedThisTick++;
           if (this.initialized) newlyCollected = def;
         }
       }
     }
 
-    // 2. If total count ($7F:1F36) jumped up, attribute the new berry by context
-    if (this.lastTotal !== null && totalCount > this.lastTotal) {
-      const candidate = POWER_BERRIES.find(
-        (b) => !this.persisted.collected[b.id] && !b.checkFlag && b.matchContext(mapId, season, day),
-      );
-      if (candidate) {
+    // 2. If total count ($7F:1F36) jumped beyond any newly flagged berries,
+    //    attribute remaining delta by map/season/day/event-flag context.
+    if (this.initialized && this.lastTotal !== null && totalCount > this.lastTotal) {
+      let remaining = (totalCount - this.lastTotal) - flaggedThisTick;
+      while (remaining > 0) {
+        const candidate = POWER_BERRIES.find(
+          (b) => !this.persisted.collected[b.id] && !b.checkFlag && b.matchContext(mapId, season, day, wram),
+        );
+        if (!candidate) break;
         this.persisted.collected[candidate.id] = Date.now();
         dirty = true;
         newlyCollected = candidate;
+        remaining--;
       }
     }
 

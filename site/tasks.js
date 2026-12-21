@@ -726,12 +726,6 @@ export class TaskTracker {
         } else if (prevStatus === 'open' && evalRes.status === 'ready') {
           notifications.push({ kind: 'ready', title: def.title, text: `Journal Ready: ${def.title}` });
           this.hasUnreadAlert = true;
-        } else if (prevStatus && prevStatus !== 'resolved' && isResolved) {
-          notifications.push({
-            kind: 'done',
-            title: def.title,
-            text: def.kind === 'curiosity' ? `Resolved: ${def.title}!` : `Logged: ${def.title}`,
-          });
         } else if (
           def.id === 'strange_statue' &&
           !isResolved &&

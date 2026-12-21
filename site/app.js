@@ -15,8 +15,8 @@ import { WramBridge } from './memory-map.js?v=20261220l';
 import { RomUiKit } from './rom-ui.js?v=20261220l';
 import { SnesMapRenderer } from './map-renderer.js?v=20261220l';
 import { readMapPins } from './map-entities.js?v=20261220l';
-import { JOURNAL_BUCKETS, TaskTracker } from './tasks.js?v=20261220l';
-import { PowerBerryTracker } from './power-berries.js?v=20261220l';
+import { JOURNAL_BUCKETS, TaskTracker } from './tasks.js?v=20261220y';
+import { PowerBerryTracker } from './power-berries.js?v=20261220y';
 import { FlavorStatsTracker, computePlayerSnapshot, swapEquippedTools } from './player-stats.js?v=20261220u';
 import { ALMANAC_CATEGORIES, AlmanacTracker } from './almanac.js?v=20261220u';
 import { computeFarmOverview } from './farm-overview.js?v=20261220l';
@@ -3046,7 +3046,7 @@ function pollUiGamepadShortcut() {
       }
     }
 
-    // 2. Main Menu shortcut (Start default — only after gameplay starts)
+    // 2. Main Menu shortcut (Start default — opens Player tab after gameplay starts)
     const journalBtnStr =
       bindings.btns.journal && bindings.btns.journal !== 'nul'
         ? bindings.btns.journal
@@ -3056,7 +3056,7 @@ function pollUiGamepadShortcut() {
       if (!Number.isNaN(idx)) {
         const isDown = pads.some((p) => p.buttons[idx]?.pressed);
         if (isDown && !uiPadPrevJournal && (menuState === 'closed' || menuState === 'journal' || menuState === 'map')) {
-          if (menuState === 'closed') openJournalMenu();
+          if (menuState === 'closed') openJournalMenu('player');
           else closeMenus();
         }
         uiPadPrevJournal = isDown;
