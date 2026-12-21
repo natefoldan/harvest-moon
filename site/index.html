@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Harvest Moon (SNES) — Web Host</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect x='7' y='1' width='2' height='2' fill='%23558b2f'/%3E%3Crect x='5' y='2' width='2' height='2' fill='%237cb342'/%3E%3Crect x='9' y='2' width='2' height='2' fill='%237cb342'/%3E%3Crect x='6' y='3' width='4' height='2' fill='%238bc34a'/%3E%3Crect x='5' y='5' width='6' height='1' fill='%23ce93d8'/%3E%3Crect x='4' y='6' width='8' height='2' fill='%23ab47bc'/%3E%3Crect x='4' y='8' width='8' height='2' fill='%23f5f5f5'/%3E%3Crect x='5' y='10' width='6' height='2' fill='%23f5f5f5'/%3E%3Crect x='6' y='12' width='4' height='1' fill='%23e0e0e0'/%3E%3Crect x='7' y='13' width='2' height='2' fill='%23e0e0e0'/%3E%3Crect x='5' y='6' width='2' height='1' fill='%23e1bee7'/%3E%3Crect x='5' y='8' width='2' height='2' fill='%23ffffff'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./styles.css?v=20261221c" />
+  <link rel="stylesheet" href="./styles.css?v=20261221d" />
 </head>
 <body>
   <div class="app-shell" id="app-shell">
@@ -77,9 +77,8 @@
       <section class="viewport" id="viewport" hidden>
         <canvas id="game-canvas" tabindex="0"></canvas>
 
-        <!-- Experimental Graphics Layers (WebGL shader, WRAM atmosphere, CRT overlay) -->
+        <!-- Experimental Graphics Layers (WebGL shader, CRT overlay) -->
         <canvas class="hm-gfx-layer hm-shader-canvas" id="hm-shader-canvas" aria-hidden="true" hidden></canvas>
-        <canvas class="hm-gfx-layer hm-atmo-canvas" id="hm-atmo-canvas" aria-hidden="true" hidden></canvas>
         <div class="hm-gfx-layer hm-crt-overlay" id="hm-crt-overlay" aria-hidden="true" hidden></div>
 
         <!-- Ground Tile Targeting Square Overlay (tilling, watering, planting, etc.) -->
@@ -548,13 +547,6 @@
                     </div>
                     <div class="hm-setting-card">
                       <div class="hm-setting-info">
-                        <span class="hm-setting-name">Aperture Grille</span>
-                        <span class="hm-setting-desc">Very faint vertical RGB phosphor stripes like a Trinitron tube.</span>
-                      </div>
-                      <button class="hm-setting-toggle off" data-gfx-key="apertureGrille" data-gfx-kind="toggle" type="button">Off</button>
-                    </div>
-                    <div class="hm-setting-card">
-                      <div class="hm-setting-info">
                         <span class="hm-setting-name">Edge Vignette</span>
                         <span class="hm-setting-desc">Softly darken screen corners for cozy depth (Subtle or Medium).</span>
                       </div>
@@ -566,43 +558,6 @@
                         <span class="hm-setting-desc">Adds a gentle inner-screen glow and tiny contrast lift.</span>
                       </div>
                       <button class="hm-setting-toggle off" data-gfx-key="phosphorGlow" data-gfx-kind="toggle" type="button">Off</button>
-                    </div>
-                  </div>
-                </section>
-
-                <section class="hm-alm-section">
-                  <div class="hm-alm-sec-head">
-                    <span class="hm-alm-sec-title">1C. Dynamic Atmosphere (Live WRAM)</span>
-                    <span class="hm-alm-sec-count" id="hm-gfx-atmo-status">Waiting for gameplay...</span>
-                  </div>
-                  <div class="hm-settings-list hm-gfx-grid">
-                    <div class="hm-setting-card">
-                      <div class="hm-setting-info">
-                        <span class="hm-setting-name">Time-of-Day Tint</span>
-                        <span class="hm-setting-desc">Dawn gold, sunset amber, night indigo outdoors, and cozy hearth glow indoors.</span>
-                      </div>
-                      <button class="hm-setting-toggle off" data-gfx-key="timeOfDayTint" data-gfx-kind="toggle" type="button">Off</button>
-                    </div>
-                    <div class="hm-setting-card">
-                      <div class="hm-setting-info">
-                        <span class="hm-setting-name">Night Fireflies</span>
-                        <span class="hm-setting-desc">Drifting warm fireflies outdoors on clear Spring, Summer, and Autumn dusk/nights (5:30 PM+).</span>
-                      </div>
-                      <button class="hm-setting-toggle off" data-gfx-key="nightFireflies" data-gfx-kind="toggle" type="button">Off</button>
-                    </div>
-                    <div class="hm-setting-card">
-                      <div class="hm-setting-info">
-                        <span class="hm-setting-name">Seasonal Particles</span>
-                        <span class="hm-setting-desc">Outdoors on clear days: Spring petals, Summer pollen, Autumn leaves, Winter frost sparkles.</span>
-                      </div>
-                      <button class="hm-setting-toggle off" data-gfx-key="seasonalParticles" data-gfx-kind="toggle" type="button">Off</button>
-                    </div>
-                    <div class="hm-setting-card">
-                      <div class="hm-setting-info">
-                        <span class="hm-setting-name">Rain / Snow Polish</span>
-                        <span class="hm-setting-desc">Layers subtle high-res rain streaks or drifting snow synced to live weather.</span>
-                      </div>
-                      <button class="hm-setting-toggle off" data-gfx-key="weatherPolish" data-gfx-kind="toggle" type="button">Off</button>
                     </div>
                   </div>
                 </section>
@@ -628,24 +583,10 @@
                     </div>
                     <div class="hm-setting-card">
                       <div class="hm-setting-info">
-                        <span class="hm-setting-name">Edge Smoothing</span>
-                        <span class="hm-setting-desc">Lightweight EPX-inspired pass to gently soften jagged diagonals.</span>
-                      </div>
-                      <button class="hm-setting-toggle off" data-gfx-key="edgeSmooth" data-gfx-kind="toggle" type="button">Off</button>
-                    </div>
-                    <div class="hm-setting-card">
-                      <div class="hm-setting-info">
                         <span class="hm-setting-name">CRT Bloom &amp; Curve</span>
                         <span class="hm-setting-desc">Subtle phosphor bloom, gentle tube curve, corner shadow, and soft scanline wave.</span>
                       </div>
                       <button class="hm-setting-toggle off" data-gfx-key="crtBloomCurve" data-gfx-kind="toggle" type="button">Off</button>
-                    </div>
-                    <div class="hm-setting-card">
-                      <div class="hm-setting-info">
-                        <span class="hm-setting-name">De-dither Blend</span>
-                        <span class="hm-setting-desc">Light horizontal blend to soften SNES checkerboard dithering gradients.</span>
-                      </div>
-                      <button class="hm-setting-toggle off" data-gfx-key="dedither" data-gfx-kind="toggle" type="button">Off</button>
                     </div>
                   </div>
                 </section>
@@ -722,6 +663,6 @@
     </main>
   </div>
 
-  <script type="module" src="./app.js?v=20261221c"></script>
+  <script type="module" src="./app.js?v=20261221d"></script>
 </body>
 </html>

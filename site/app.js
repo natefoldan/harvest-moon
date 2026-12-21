@@ -61,7 +61,7 @@ import {
   loadGraphicsPrefs,
   saveGraphicsPrefs,
   GraphicsEngine,
-} from './graphics.js?v=20261221c';
+} from './graphics.js?v=20261221d';
 
 const els = {
   appShell: document.getElementById('app-shell'),
@@ -94,7 +94,6 @@ const els = {
   viewport: document.getElementById('viewport'),
   canvas: document.getElementById('game-canvas'),
   shaderCanvas: document.getElementById('hm-shader-canvas'),
-  atmoCanvas: document.getElementById('hm-atmo-canvas'),
   crtOverlay: document.getElementById('hm-crt-overlay'),
   toast: document.getElementById('hm-toast'),
   tileTargetLayer: document.getElementById('hm-tile-target-layer'),
@@ -179,7 +178,6 @@ const els = {
   graphicsTitle: document.getElementById('hm-graphics-title'),
   btnGfxReset: document.getElementById('hm-btn-gfx-reset'),
   gfxShaderNote: document.getElementById('hm-gfx-shader-note'),
-  gfxAtmoStatus: document.getElementById('hm-gfx-atmo-status'),
   jsubActive: document.getElementById('hm-jsub-active'),
   jsubPast: document.getElementById('hm-jsub-past'),
   berriesTitle: document.getElementById('hm-berries-title'),
@@ -277,7 +275,6 @@ const achievementTracker = new AchievementTracker();
 const daySummaryTracker = new DaySummaryTracker();
 const graphicsEngine = new GraphicsEngine({
   shaderCanvas: els.shaderCanvas,
-  atmoCanvas: els.atmoCanvas,
   crtOverlay: els.crtOverlay,
   viewport: els.viewport,
 });
@@ -1050,26 +1047,8 @@ function renderGraphicsView() {
   if (!els.panelGraphics) return;
   const shaderOk = graphicsEngine.isShaderSupported();
   if (els.gfxShaderNote) els.gfxShaderNote.hidden = shaderOk;
-  if (els.gfxAtmoStatus) {
-    const wram = wramBridge?.getWramView() ?? null;
-    if (!wram || wram[0x000022] > 0x3a) {
-      els.gfxAtmoStatus.textContent = 'Waiting for gameplay...';
-    } else {
-      const seasonNames = ['Spring', 'Summer', 'Autumn', 'Winter'];
-      const mapId = wram[0x000022];
-      const outdoor = (mapId >= 0x00 && mapId <= 0x14) || (mapId >= 0x31 && mapId <= 0x3a);
-      const season = seasonNames[wram[0x011f19]] ?? 'Spring';
-      const hour = wram[0x011f1c];
-      const min = Math.floor((Math.max(0, Math.min(14, wram[0x011f1d])) / 15) * 60);
-      const h12 = hour % 12 === 0 ? 12 : hour % 12;
-      const ampm = hour < 12 ? 'AM' : 'PM';
-      const wf = wram[0x000196] | (wram[0x000197] << 8);
-      const weather = (wf & 0x0008) ? 'Snow' : ((wf & 0x0002) || (wf & 0x0310)) ? 'Rain' : 'Clear';
-      els.gfxAtmoStatus.textContent = `${season} · ${h12}:${String(min).padStart(2, '0')} ${ampm} · ${weather} · ${outdoor ? 'Outdoors' : 'Indoors'}`;
-    }
-  }
   const shaderKeys = new Set([
-    'sharpBilinear', 'edgeSmooth', 'crtBloomCurve', 'dedither',
+    'sharpBilinear', 'crtBloomCurve',
     'richGrass', 'warmSoilWood', 'deepWater', 'tameSnow', 'autoSeasonal',
   ]);
   for (const btn of els.panelGraphics.querySelectorAll('[data-gfx-key]')) {

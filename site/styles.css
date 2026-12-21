@@ -817,10 +817,6 @@ code {
   image-rendering: auto;
 }
 
-.hm-atmo-canvas {
-  z-index: 5;
-}
-
 .hm-crt-overlay {
   z-index: 6;
   overflow: hidden;
@@ -851,16 +847,6 @@ code {
     rgba(0, 0, 0, 0) 1px,
     rgba(0, 0, 0, 0.28) 2px,
     rgba(0, 0, 0, 0.28) 3px
-  );
-}
-
-.hm-crt-overlay[data-grille="1"]::after {
-  background-image: repeating-linear-gradient(
-    to right,
-    rgba(255, 64, 64, 0.05) 0px,
-    rgba(64, 255, 64, 0.05) 1px,
-    rgba(64, 128, 255, 0.05) 2px,
-    rgba(0, 0, 0, 0) 3px
   );
 }
 
