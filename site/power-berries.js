@@ -44,7 +44,7 @@ export const POWER_BERRIES = [
   {
     id: 'fishing_pond',
     title: 'Mountain Pond Secret',
-    hint: 'The mountain pond is unusually peaceful. Perhaps returning your very first catch of the day brings good fortune.',
+    hint: 'The mountain pond is unusually peaceful before dusk. Perhaps returning your very first catch of the day brings good fortune.',
     checkFlag: null,
     matchContext: (mapId, _season, _day, wram) =>
       mapId >= 0x10 && mapId <= 0x13 && Boolean(wram) && (u16(wram, OFF_FLAGS_66) & 0x2000) !== 0,
