@@ -331,14 +331,14 @@ export const JOURNAL_DEFINITIONS = [
       const expanded2 = (u16(wram, OFF_FLAGS_64) & 0x0080) !== 0;
       const wood = u16(wram, OFF_STORED_WOOD);
       const gold = u24(wram, OFF_MONEY_BASE) * 10;
-      const hasWood = expanded2 || wood >= 750;
+      const hasWood = expanded2 || wood >= 500;
       const hasGold = expanded2 || gold >= 10000;
 
       const steps = [
         {
           id: 'wood',
-          label: 'Store 750 Lumber',
-          progress: expanded2 ? '750/750' : `${Math.min(wood, 750)}/750`,
+          label: 'Store 500 Lumber',
+          progress: expanded2 ? '500/500' : `${Math.min(wood, 500)}/500`,
           done: hasWood,
         },
         {

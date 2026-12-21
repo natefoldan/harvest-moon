@@ -325,7 +325,7 @@ export const ACHIEVEMENT_DEFS = [
     category: 'Romance',
     desc: 'Welcome your first child.',
     sprite: { type: 'item', id: 0x06, kase: 1 },
-    check: (w) => ({ done: (u16(w, OFF_FLAGS_6E) & 0x0008) !== 0 }),
+    check: (w) => ({ done: (u16(w, OFF_FLAGS_6E) & 0x0004) !== 0 }),
   },
   {
     id: 'child_2',
@@ -333,7 +333,7 @@ export const ACHIEVEMENT_DEFS = [
     category: 'Romance',
     desc: 'Welcome your second child.',
     sprite: { type: 'item', id: 0x06, kase: 1 },
-    check: (w) => ({ done: (u16(w, OFF_FLAGS_6E) & 0x0004) !== 0 }),
+    check: (w) => ({ done: (u16(w, OFF_FLAGS_6E) & 0x0008) !== 0 }),
   },
 
   // Secrets & Quirks
@@ -583,7 +583,7 @@ export const ACHIEVEMENT_DEFS = [
     id: 'best_ending',
     title: 'Best Ending',
     category: 'Ending',
-    desc: 'Reach the true happy family ending on Summer 30, Year 3 (child, 900+ happiness, cow, chicken, 10 berries, 10,000G, 100 dog hugs).',
+    desc: 'Reach the true happy family ending on Summer 30, Year 3 (2 children, 900+ happiness, cow, chicken, 10 berries, 10,000G, 100 dog hugs).',
     sprite: { type: 'item', id: 0x08, kase: 1 },
     check: (w) => {
       const met = countBestEndingCriteria(w);

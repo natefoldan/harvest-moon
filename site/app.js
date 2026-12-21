@@ -15,19 +15,19 @@ import { WramBridge } from './memory-map.js?v=20261220l';
 import { RomUiKit } from './rom-ui.js?v=20261220l';
 import { SnesMapRenderer } from './map-renderer.js?v=20261220l';
 import { readMapPins } from './map-entities.js?v=20261220l';
-import { JOURNAL_BUCKETS, TaskTracker } from './tasks.js?v=20261220y';
+import { JOURNAL_BUCKETS, TaskTracker } from './tasks.js?v=20261221a';
 import { PowerBerryTracker } from './power-berries.js?v=20261220z';
-import { FlavorStatsTracker, computePlayerSnapshot, swapEquippedTools } from './player-stats.js?v=20261220u';
-import { ALMANAC_CATEGORIES, AlmanacTracker } from './almanac.js?v=20261220u';
+import { FlavorStatsTracker, computePlayerSnapshot, swapEquippedTools } from './player-stats.js?v=20261221a';
+import { ALMANAC_CATEGORIES, AlmanacTracker } from './almanac.js?v=20261221a';
 import { computeFarmOverview } from './farm-overview.js?v=20261220l';
-import { TownsfolkTracker } from './townsfolk.js?v=20261220l';
+import { TownsfolkTracker } from './townsfolk.js?v=20261221a';
 import { WEEKDAYS_SHORT, computeCalendarMonth } from './calendar.js?v=20261220l';
-import { AchievementTracker } from './achievements.js?v=20261220m';
+import { AchievementTracker } from './achievements.js?v=20261221a';
 import {
   DaySummaryTracker,
   loadAutoSummaryPref,
   saveAutoSummaryPref,
-} from './day-summary.js?v=20261220l';
+} from './day-summary.js?v=20261221a';
 import {
   devAddMoney,
   devAddWood,
@@ -1660,16 +1660,16 @@ function renderPlayerView() {
   addStatRow(liveG, 'Chickens', `${stats.chickens}`, `+${stats.chickenPts}`);
   els.statsScroll.appendChild(liveG);
 
-  // Crops Shipped Group (tracks past 511!)
-  const shipG = makeStatGroup('Crops Shipped (Tracks Past 511)');
+  // Crops Shipped Group
+  const shipG = makeStatGroup('Crops Shipped');
   addStatRow(shipG, 'Turnips', `${stats.shipped.turnips.rawVal}`, `+${stats.shipped.turnips.fixedPts}/31`, stats.shipped.turnips);
   addStatRow(shipG, 'Potatoes', `${stats.shipped.potatoes.rawVal}`, `+${stats.shipped.potatoes.fixedPts}/31`, stats.shipped.potatoes);
   addStatRow(shipG, 'Tomatoes', `${stats.shipped.tomatoes.rawVal}`, `+${stats.shipped.tomatoes.fixedPts}/31`, stats.shipped.tomatoes);
   addStatRow(shipG, 'Corn', `${stats.shipped.corn.rawVal}`, `+${stats.shipped.corn.fixedPts}/31`, stats.shipped.corn);
   els.statsScroll.appendChild(shipG);
 
-  // Bachelorette Affection Group (tracks past 511!)
-  const girlsG = makeStatGroup('Affection (Tracks Past 511)');
+  // Bachelorette Affection Group
+  const girlsG = makeStatGroup('Affection');
   for (const g of stats.girls) {
     addStatRow(girlsG, g.name, `${g.rawVal}`, `+${g.fixedPts}/31`, g);
   }

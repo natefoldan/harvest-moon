@@ -302,8 +302,9 @@ export class DaySummaryTracker {
         const guessMap = {
           50: 'Egg',
           150: 'Milk / Forage',
-          200: 'Forage / Fish',
+          200: 'Herb / Fruit / Poison Shroom',
           250: 'Medium Milk',
+          300: 'Fish',
           350: 'Large Milk',
           600: 'Full Moon Berry',
         };

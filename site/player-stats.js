@@ -2,6 +2,7 @@
 // Tool/Item Catalog, and Live WRAM Tool Swap for Harvest Moon (USA).
 // Exact formula verified from HarvestMoonSnesDecomp src/ending.c ($83:F26D).
 
+const OFF_MAP_ID         = 0x000022; // $7E:0022
 const OFF_PLAYER_NAME    = 0x000881; // $7E:0881 (4 bytes)
 const OFF_MAX_STAMINA    = 0x000917; // $7E:0917 (u8, 100..200)
 const OFF_CUR_STAMINA    = 0x000918; // $7E:0918 (u8)
@@ -243,9 +244,9 @@ export function computePlayerSnapshot(wram, romUi) {
   const milestones = [
     { id: 'ext1',   label: '1st House Ext', pts: 16, done: (f64 & 0x0040) !== 0 },
     { id: 'ext2',   label: '2nd House Ext', pts: 16, done: (f64 & 0x0080) !== 0 },
-    { id: 'paint',  label: 'Painted House', pts: 32, done: (f66 & 0x001f) !== 0 },
-    { id: 'child1', label: '1st Child',     pts: 16, done: (f6e & 0x0008) !== 0 },
-    { id: 'child2', label: '2nd Child',     pts: 16, done: (f6e & 0x0004) !== 0 },
+    { id: 'married', label: 'Married',      pts: 32, done: (f66 & 0x001f) !== 0 },
+    { id: 'child1', label: '1st Child',     pts: 16, done: (f6e & 0x0004) !== 0 },
+    { id: 'child2', label: '2nd Child',     pts: 16, done: (f6e & 0x0008) !== 0 },
     { id: 'clock',  label: 'Clock',         pts: 22, done: (f6e & 0x4000) !== 0 },
     { id: 'turtle', label: 'Turtle Shell',  pts: 21, done: (f6c & 0x1000) !== 0 },
   ];
@@ -378,8 +379,9 @@ export class FlavorStatsTracker {
   update(wram) {
     if (!wram) return this.state;
     const dayKey = `Y${wram[OFF_YEAR]}-S${wram[OFF_SEASON]}-D${wram[OFF_DAY]}`;
-    const moleBit = (u16(wram, OFF_FLAGS_5A) & 0x1000) !== 0;
-    const digBit = (u16(wram, OFF_FLAGS_5C) & 0x0200) !== 0;
+    const onFarm = wram[OFF_MAP_ID] <= 0x03;
+    const moleBit = onFarm && (u16(wram, OFF_FLAGS_5A) & 0x1000) !== 0;
+    const digBit = onFarm && (u16(wram, OFF_FLAGS_5C) & 0x0200) !== 0;
     let dirty = false;
 
     if (this.initialized) {

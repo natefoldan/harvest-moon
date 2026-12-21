@@ -143,7 +143,7 @@ Tasks are ordered roughly by **when a player first encounters or can start them*
 | :-: | :--- | :--- | :--- | :--- | :--- | :--- |
 | 19 | **Heart Events (5 Bachelorettes)** | `[Romance]` | Any time after reaching **5+ Hearts** (`500+` affection) on a sunny visitor day | Someone close to you needs help on an unexpected morning visit. | *Maria* (runs away), *Ann* (broken weather vane), *Nina* (lost in cave), *Ellen* (lost bird P-Chan), *Eve* (injured grandfather in cave). | Hearts: `$7F:1F1F–$7F:1F27` (16-bit LE). |
 | 20 | **Proposal & Wedding** | `[Romance]` | **1st House Extension** built + **5+ Hearts** (or maxed affection) with a bachelorette | Win a bachelorette's heart and propose with the legendary Blue Feather. | 1. Complete the 1st House Extension<br>2. Raise affection with Maria, Ann, Nina, Ellen, or Eve<br>3. Buy the **Blue Feather** (1,000G from the Peddler on Sunday)<br>4. Present the Blue Feather to propose (Wedding occurs 1 week later) | Married girl bits: `$7F:1F66` bits `0–4`.<br>Feather: `$7F:1F02` bit `0x80`. |
-| 21 | **Grand Homestead (2nd Extension & Paint)** | `[Upgrade]` | After **1st House Extension** | Upgrade your cabin to its largest deluxe form and give it a fresh coat of paint. | 1. Store 750 Lumber<br>2. Save 10,000G<br>3. **Turn-In:** Commission the 2nd House Extension from the Carpenters<br>4. *(Optional)* Buy **Paint** (500G at Tool Shop) to paint your house | 2nd ext: `$7F:1F64` bit `0x0080`.<br>Painted: `$7F:1F66` bits `9–12`. |
+| 21 | **Grand Homestead (2nd Extension & Paint)** | `[Upgrade]` | After **1st House Extension** | Upgrade your cabin to its largest deluxe form and give it a fresh coat of paint. | 1. Store 500 Lumber<br>2. Save 10,000G<br>3. **Turn-In:** Commission the 2nd House Extension from the Carpenters<br>4. *(Optional)* Buy **Paint** (1,500G at Tool Shop) to paint your house | 2nd ext: `$7F:1F64` bit `0x0080`.<br>Painted: `$7F:1F66` bits `9–12`. |
 | 22 | **Starting a Family (Two Children)** | `[Romance]` | Married + **2nd House Extension** + happy wife | Care for your spouse and expand your family with up to two children. | 1. Keep wife happy after 2nd House Extension<br>2. Welcome your 1st Child<br>3. Welcome your 2nd Child | Pregnancy: `$7F:1F3B`.<br>Children flags: `$7F:1F6E` bits `0x04` & `0x08`. |
 | 23 | **The Ranch Master Evaluation** | `[Main]` | **Summer 30, Year 3** (Game Finale) | Your parents return after 2.5 years to judge your ranch's success. | Maximized by: Total Gold, Crops Shipped, Cows & Chickens, Ranch Development %, House Upgrades, Wife & 2 Children, Dog affection, Happiness, and Power Berries. | Mastery: `$7F:1F54`.<br>Development: `$7F:1F56`.<br>Happiness: `$7F:1F33`. |
 
@@ -180,7 +180,7 @@ Tasks are ordered roughly by **when a player first encounters or can start them*
 | **Brush** | 800G *(Tool Shop)* | Brushes Cows daily to raise happiness & upgrade milk size. | 1 | Essential for reaching Medium/Large Milk. |
 | **Milker** | 1,800G *(Tool Shop)* | Milks adult, healthy, non-pregnant Cows once per day. | 0 | Produces Small, Medium, or Large Milk by cow affection. |
 | **Cow Bell** | Free *(included with 1st Cow)* | Calls nearby Cows toward you (useful for grazing/barn herding). | 1 | Stored in Tool Shed. |
-| **Paint** | 500G *(Tool Shop, after 2nd House Extension)* | Repaints your deluxe farmhouse roof/walls. | 2 | Contributes to final evaluation score. |
+| **Paint** | 1,500G *(Tool Shop, after 2nd House Extension)* | Repaints your deluxe farmhouse roof/walls. | 2 | Cosmetic upgrade (does not add Ranch Master points). |
 
 ---
 
@@ -189,12 +189,12 @@ Tasks are ordered roughly by **when a player first encounters or can start them*
 | Item | Buy Price | Source | Shipper Sell Price | Peddler Sell Price (Sun) | Use / Notes |
 | :--- | :---: | :--- | :---: | :---: | :--- |
 | **Chicken** | 1,000G | Livestock Dealer | 500G *(sell back)* | — | Lays 1 Egg daily when fed; place egg in Coop incubator (3 days) to hatch free chicks. Max 12. |
-| **Cow** | 5,000G | Livestock Dealer | 2,000–7,000G *(by age/size)* | — | Starts as calf → grows to milking adult. Needs pasture grass or daily Fodder. Max 12. |
-| **Chicken Feed** | 500G *(10 bags)* | Livestock Dealer | — | — | 1 bag feeds 1 Chicken per day in the Coop trough. |
-| **Cow Feed (Fodder)** | 700G *(10 bags)* | Livestock Dealer *(or free via Sickle)* | — | — | 1 unit feeds 1 Cow per day in the Barn trough; free when harvesting your own Grass. |
+| **Cow** | 5,000G | Livestock Dealer | 5,000–10,000G *(by happiness)* | — | Starts as calf → grows to milking adult. Needs pasture grass or daily Fodder. Max 12. |
+| **Chicken Feed** | 300G *(10 bags)* | Livestock Dealer | — | — | 1 bag feeds 1 Chicken per day in the Coop trough. |
+| **Cow Feed (Fodder)** | 600G *(10 bags)* | Livestock Dealer *(or free via Sickle)* | — | — | 1 unit feeds 1 Cow per day in the Barn trough; free when harvesting your own Grass. |
 | **Cow Medicine** | 1,000G | Livestock Dealer | — | — | Cures a sick Cow before it dies. |
 | **Miracle Potion** | 4,000G | Livestock Dealer | — | — | Impregnates an adult Cow (gives birth to a calf ~21 days later; stops milking while pregnant). |
-| **Egg** | — | Adult Chicken | 50G | 50G | Daily profit, gift, or incubate into a new Chicken. |
+| **Egg** | — | Adult Chicken | 50G | 100G | Daily profit, gift, or incubate into a new Chicken. |
 | **Small Milk** | — | Adult Cow (low affection) | 150G | 200G | Drink for stamina, gift, or ship. |
 | **Medium Milk** | — | Adult Cow (mid affection) | 250G | 300G | Drink for stamina, gift, or ship. |
 | **Large Milk** | — | Adult Cow (high affection) | 350G | 400G | Top daily animal product; loved gift by several villagers. |
@@ -206,11 +206,11 @@ Tasks are ordered roughly by **when a player first encounters or can start them*
 | Item | Season | Location | Shipper Sell Price | Stamina | Use / Notes |
 | :--- | :--- | :--- | :---: | :---: | :--- |
 | **Wild Grapes** | Spring, Summer | Mountain | 150G | **+10** | Ship for early cash, eat for stamina, or gift (loved by Eve & Visitor). |
-| **Medicinal Herb** | Spring–Fall | Mountain Cave / Mountain | 200G | **+10** | High-value forageable; restores stamina; loved by Ellen & Ann's Dad. |
-| **Tropical Fruit** | Summer | Mountain | 150G | **+10** | Summer forageable; restores stamina; ship or gift. |
-| **Mushroom** | Fall | Mountain | 150G | **+10** | Ship, eat, gift, or **give to the fainted Harvest Sprite in Fall for the Golden Hoe**. |
-| **Poison Mushroom** | Fall | Mountain | 200G | **−10** | **Do NOT eat** (drains stamina); ship for 200G! |
-| **Full Moon Berry / Plant** | Fall *(rare)* | Mountain Summit | 0G *(special)* | **+50** | Bring to the **Fall 12 Harvest Festival** pot (see Section 6), or eat for +50 stamina. |
+| **Medicinal Herb** | Spring–Fall | Mountain Cave / Mountain | 200G | — | High-value forageable (not edible); ship for 200G or gift (loved by Ellen & Ann's Dad). |
+| **Tropical Fruit** | Summer | Mountain | 200G | **+10** | Summer forageable; restores stamina; ship (200G), Peddler (300G), or gift. |
+| **Mushroom** | Fall | Mountain | 150G | **+10** | Ship (150G), Peddler (200G), eat, gift, or **give to the fainted Harvest Sprite in Fall for the Golden Hoe**. |
+| **Poison Mushroom** | Fall | Mountain | 200G | **−10** | **Do NOT eat** (drains stamina); ship for 200G (Peddler 300G)! |
+| **Full Moon Berry / Plant** | Fall *(rare)* | Mountain Summit | 600G | **+50** | Bring to the **Fall 12 Harvest Festival** pot (see Section 6), ship for 600G, or eat for +50 stamina. |
 | **Fish** | Spring–Fall | Mountain Fishing Pond | 300G | **+10** | Highest single forage/catch sell value; tossing 1st fish back grants a Power Berry (see Section 6). |
 | **Flower** | Spring–Fall | Mountain / Crossroads | 0G | — | Free daily gift loved by almost every bachelorette (especially Nina). |
 
@@ -223,12 +223,12 @@ Tasks are ordered roughly by **when a player first encounters or can start them*
 | **Power Berry** *(×10)* | Free *(events/secrets)* | 10 hidden locations/events (see Section 6) | Permanently increases Max Stamina by +10 each (100 → 200 total). Tracked by flowers north of house. |
 | **Blue Feather** | 1,000G | Peddler *(Sundays in Town once a girl has high hearts)* | Present to a bachelorette (after 1st House Extension) to propose marriage. |
 | **Snow Flower Seed** | 2,000G | Peddler *(Spring 23 Flower Festival)* | Plant at the Mountain Summit on **Winter 1** (see Section 6). |
-| **Perfume** | 500G | Peddler *(Spring 23 Flower Festival)* | High-affection gift for bachelorettes. |
-| **Cake** | 300G *(or free Winter 10)* | Restaurant *(Town)* / Thanksgiving gift | Restores stamina; great gift for bachelorettes (especially Ellen). |
+| **Perfume** | 1,000G | Peddler *(Spring 23 Flower Festival)* | High-affection gift for bachelorettes. |
+| **Cake** | 500G *(or free Winter 10)* | Restaurant *(Town)* / Thanksgiving gift | Restores +50 stamina; great gift for bachelorettes (especially Ellen). |
 | **Juice / Wine** | 200–300G | Bar *(Evening, Town)* | Restores stamina; socializing at the Bar boosts Eve's affection. |
 | **Clock** | Free *(bonus)* | Carpenters *(finish 1st House Extension before Fall Year 1)* | Displays current in-game clock time when pressing `Select`. |
 | **1st House Extension** | 5,000G + 250 Lumber | Carpenters *(Mountain)* | Enlarges farmhouse; **required for marriage** (and awards Clock if done in Spring/Summer Y1). |
-| **2nd House Extension** | 10,000G + 750 Lumber | Carpenters *(Mountain)* | Super Deluxe farmhouse; **required for having children** and unlocks House Paint. |
+| **2nd House Extension** | 10,000G + 500 Lumber | Carpenters *(Mountain)* | Super Deluxe farmhouse; **required for having children** and unlocks House Paint. |
 | **Magic Bean / Bean Seed** | Special | Hidden/late event | Special collectible/event item tracked in shed row 3 (`$7F:1F02`). |
 
 ---

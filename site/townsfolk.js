@@ -71,7 +71,7 @@ const GIRL_DEFS = [
 ];
 
 export const KEY_TOWNSFOLK = [
-  { name: 'Mayor', role: 'Town Mayor (Maria’s Dad)', where: "Mayor's House / Town Square", schedule: 'Leads festivals & Day 1 tour' },
+  { name: 'Mayor', role: 'Town Mayor (Maria’s Dad)', where: "Mayor's House / Town Square", schedule: 'Leads festivals & town events' },
   { name: "Ann's Dad", role: 'Tool Shop Owner', where: 'Tool Shop (Town)', schedule: 'Mon–Fri, 9:00–17:00' },
   { name: 'Florist', role: 'Seed & Flower Shop Owner', where: 'Flower Shop (Town)', schedule: 'Mon–Fri, 9:00–17:00' },
   { name: 'Livestock Dealer', role: 'Sells Animals & Feed', where: 'Animal Shop (Town)', schedule: 'Mon–Fri, 9:00–17:00' },
@@ -86,6 +86,16 @@ export const KEY_TOWNSFOLK = [
   { name: 'Hunter', role: 'Mountain Woodsman (Eve’s Grandpa)', where: 'Mountain', schedule: 'Daytime' },
   { name: 'Visitor', role: 'Eve’s Regular Fan', where: 'Bar (Town)', schedule: 'Evenings' },
 ];
+
+// Exact ROM AffectionToHearts ($81:D1C5) lookup table ($81:D1E8)
+const HEART_RANGE_ENDS = [49, 119, 199, 249, 299, 399, 499, 599, 799, 999];
+
+function affectionToHearts(raw) {
+  for (let h = 0; h < HEART_RANGE_ENDS.length; h++) {
+    if (raw <= HEART_RANGE_ENDS[h]) return h;
+  }
+  return 10;
+}
 
 function u16(wram, off) {
   return wram[off] | (wram[off + 1] << 8);
@@ -198,7 +208,7 @@ export class TownsfolkTracker {
       return {
         ...g,
         heartsRaw: raw,
-        heartsCount: Math.min(10, Math.floor((raw + 50) / 100)),
+        heartsCount: affectionToHearts(raw),
         married: (f66 & g.wifeBit) !== 0,
         spoken: Boolean(this.state.talked[g.id]),
         gifted: Boolean(this.state.gifted[g.id]),
