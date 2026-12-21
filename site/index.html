@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Harvest Moon (SNES) — Web Host</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect x='7' y='1' width='2' height='2' fill='%23558b2f'/%3E%3Crect x='5' y='2' width='2' height='2' fill='%237cb342'/%3E%3Crect x='9' y='2' width='2' height='2' fill='%237cb342'/%3E%3Crect x='6' y='3' width='4' height='2' fill='%238bc34a'/%3E%3Crect x='5' y='5' width='6' height='1' fill='%23ce93d8'/%3E%3Crect x='4' y='6' width='8' height='2' fill='%23ab47bc'/%3E%3Crect x='4' y='8' width='8' height='2' fill='%23f5f5f5'/%3E%3Crect x='5' y='10' width='6' height='2' fill='%23f5f5f5'/%3E%3Crect x='6' y='12' width='4' height='1' fill='%23e0e0e0'/%3E%3Crect x='7' y='13' width='2' height='2' fill='%23e0e0e0'/%3E%3Crect x='5' y='6' width='2' height='1' fill='%23e1bee7'/%3E%3Crect x='5' y='8' width='2' height='2' fill='%23ffffff'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./styles.css?v=20261220x" />
+  <link rel="stylesheet" href="./styles.css?v=20261221b" />
 </head>
 <body>
   <div class="app-shell" id="app-shell">
@@ -76,6 +76,11 @@
       <!-- Full-Viewport Game Stage -->
       <section class="viewport" id="viewport" hidden>
         <canvas id="game-canvas" tabindex="0"></canvas>
+
+        <!-- Experimental Graphics Layers (WebGL shader, WRAM atmosphere, CRT overlay) -->
+        <canvas class="hm-gfx-layer hm-shader-canvas" id="hm-shader-canvas" aria-hidden="true" hidden></canvas>
+        <canvas class="hm-gfx-layer hm-atmo-canvas" id="hm-atmo-canvas" aria-hidden="true" hidden></canvas>
+        <div class="hm-gfx-layer hm-crt-overlay" id="hm-crt-overlay" aria-hidden="true" hidden></div>
 
         <!-- Ground Tile Targeting Square Overlay (tilling, watering, planting, etc.) -->
         <div class="hm-tile-target-layer" id="hm-tile-target-layer" aria-hidden="true" hidden>
@@ -153,6 +158,7 @@
                 <button class="hm-tab-btn" data-tab="achievements" id="hm-tab-achievements" role="tab" type="button"></button>
                 <button class="hm-tab-btn" data-tab="almanac" id="hm-tab-almanac" role="tab" type="button"></button>
                 <button class="hm-tab-btn" data-tab="settings" id="hm-tab-settings" role="tab" type="button"></button>
+                <button class="hm-tab-btn" data-tab="graphics" id="hm-tab-graphics" role="tab" type="button"></button>
                 <button class="hm-tab-btn" data-tab="dev" id="hm-tab-dev" role="tab" type="button" hidden></button>
               </div>
               <button class="hm-menu-btn hm-map-close-btn" id="hm-btn-journal-close" type="button"></button>
@@ -486,6 +492,208 @@
               </div>
             </section>
 
+            <!-- Graphics Tab Panel (Temporary Experimental Enhancements) -->
+            <section class="hm-tab-panel hm-settings-panel" id="hm-panel-graphics" hidden>
+              <div class="hm-farm-header">
+                <div id="hm-graphics-title"></div>
+                <span class="hm-farm-sub">Temporary experimental tab · All toggles default to Off</span>
+                <button class="hm-setting-btn hm-gfx-reset-btn" id="hm-btn-gfx-reset" type="button">Reset All</button>
+              </div>
+
+              <div class="hm-gfx-shader-note" id="hm-gfx-shader-note" hidden>
+                WebGL is unavailable in this browser/device — shader and palette refinements are disabled, while CSS, CRT, and atmosphere toggles still work.
+              </div>
+
+              <div class="hm-settings-scroll">
+                <section class="hm-alm-section">
+                  <div class="hm-alm-sec-head">
+                    <span class="hm-alm-sec-title">1A. Color &amp; Tone (Browser Layer)</span>
+                  </div>
+                  <div class="hm-settings-list hm-gfx-grid">
+                    <div class="hm-setting-card">
+                      <div class="hm-setting-info">
+                        <span class="hm-setting-name">Color Tone</span>
+                        <span class="hm-setting-desc">Subtle overall grading preset: Warm Cozy, Vibrant, or Muted Soft.</span>
+                      </div>
+                      <button class="hm-setting-toggle off" data-gfx-key="colorTone" data-gfx-kind="cycle" type="button">Off</button>
+                    </div>
+                    <div class="hm-setting-card">
+                      <div class="hm-setting-info">
+                        <span class="hm-setting-name">Brightness</span>
+                        <span class="hm-setting-desc">Slightly lift overall screen brightness (+5% or +10%).</span>
+                      </div>
+                      <button class="hm-setting-toggle off" data-gfx-key="brightness" data-gfx-kind="cycle" type="button">Off</button>
+                    </div>
+                    <div class="hm-setting-card">
+                      <div class="hm-setting-info">
+                        <span class="hm-setting-name">Contrast</span>
+                        <span class="hm-setting-desc">Gently boost light/dark separation (+5% or +10%).</span>
+                      </div>
+                      <button class="hm-setting-toggle off" data-gfx-key="contrast" data-gfx-kind="cycle" type="button">Off</button>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="hm-alm-section">
+                  <div class="hm-alm-sec-head">
+                    <span class="hm-alm-sec-title">1B. CRT Overlays (Browser Layer)</span>
+                  </div>
+                  <div class="hm-settings-list hm-gfx-grid">
+                    <div class="hm-setting-card">
+                      <div class="hm-setting-info">
+                        <span class="hm-setting-name">Scanlines</span>
+                        <span class="hm-setting-desc">Horizontal CRT line overlay (Subtle or Medium).</span>
+                      </div>
+                      <button class="hm-setting-toggle off" data-gfx-key="scanlines" data-gfx-kind="cycle" type="button">Off</button>
+                    </div>
+                    <div class="hm-setting-card">
+                      <div class="hm-setting-info">
+                        <span class="hm-setting-name">Aperture Grille</span>
+                        <span class="hm-setting-desc">Very faint vertical RGB phosphor stripes like a Trinitron tube.</span>
+                      </div>
+                      <button class="hm-setting-toggle off" data-gfx-key="apertureGrille" data-gfx-kind="toggle" type="button">Off</button>
+                    </div>
+                    <div class="hm-setting-card">
+                      <div class="hm-setting-info">
+                        <span class="hm-setting-name">Edge Vignette</span>
+                        <span class="hm-setting-desc">Softly darken screen corners for cozy depth (Subtle or Medium).</span>
+                      </div>
+                      <button class="hm-setting-toggle off" data-gfx-key="vignette" data-gfx-kind="cycle" type="button">Off</button>
+                    </div>
+                    <div class="hm-setting-card">
+                      <div class="hm-setting-info">
+                        <span class="hm-setting-name">Phosphor Glow</span>
+                        <span class="hm-setting-desc">Adds a gentle inner-screen glow and tiny contrast lift.</span>
+                      </div>
+                      <button class="hm-setting-toggle off" data-gfx-key="phosphorGlow" data-gfx-kind="toggle" type="button">Off</button>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="hm-alm-section">
+                  <div class="hm-alm-sec-head">
+                    <span class="hm-alm-sec-title">1C. Dynamic Atmosphere (Live WRAM)</span>
+                  </div>
+                  <div class="hm-settings-list hm-gfx-grid">
+                    <div class="hm-setting-card">
+                      <div class="hm-setting-info">
+                        <span class="hm-setting-name">Time-of-Day Tint</span>
+                        <span class="hm-setting-desc">Dawn gold, sunset amber, night indigo outdoors, and cozy hearth glow indoors.</span>
+                      </div>
+                      <button class="hm-setting-toggle off" data-gfx-key="timeOfDayTint" data-gfx-kind="toggle" type="button">Off</button>
+                    </div>
+                    <div class="hm-setting-card">
+                      <div class="hm-setting-info">
+                        <span class="hm-setting-name">Night Fireflies</span>
+                        <span class="hm-setting-desc">Drifting warm fireflies outdoors on clear Spring, Summer, and Autumn nights.</span>
+                      </div>
+                      <button class="hm-setting-toggle off" data-gfx-key="nightFireflies" data-gfx-kind="toggle" type="button">Off</button>
+                    </div>
+                    <div class="hm-setting-card">
+                      <div class="hm-setting-info">
+                        <span class="hm-setting-name">Seasonal Particles</span>
+                        <span class="hm-setting-desc">Drifting pink petals in Spring and amber leaves in Autumn on clear days.</span>
+                      </div>
+                      <button class="hm-setting-toggle off" data-gfx-key="seasonalParticles" data-gfx-kind="toggle" type="button">Off</button>
+                    </div>
+                    <div class="hm-setting-card">
+                      <div class="hm-setting-info">
+                        <span class="hm-setting-name">Rain / Snow Polish</span>
+                        <span class="hm-setting-desc">Layers subtle high-res rain streaks or drifting snow synced to live weather.</span>
+                      </div>
+                      <button class="hm-setting-toggle off" data-gfx-key="weatherPolish" data-gfx-kind="toggle" type="button">Off</button>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="hm-alm-section">
+                  <div class="hm-alm-sec-head">
+                    <span class="hm-alm-sec-title">2. Scaling &amp; Real-Time Shaders (WebGL)</span>
+                  </div>
+                  <div class="hm-settings-list hm-gfx-grid">
+                    <div class="hm-setting-card">
+                      <div class="hm-setting-info">
+                        <span class="hm-setting-name">Integer Scaling</span>
+                        <span class="hm-setting-desc">Snaps the game canvas to exact 256×224 multiples for zero pixel shimmer.</span>
+                      </div>
+                      <button class="hm-setting-toggle off" data-gfx-key="integerScale" data-gfx-kind="toggle" type="button">Off</button>
+                    </div>
+                    <div class="hm-setting-card">
+                      <div class="hm-setting-info">
+                        <span class="hm-setting-name">Sharp Bilinear</span>
+                        <span class="hm-setting-desc">Pixel-AA scaling that keeps pixels crisp while smoothing uneven sizes.</span>
+                      </div>
+                      <button class="hm-setting-toggle off" data-gfx-key="sharpBilinear" data-gfx-kind="toggle" type="button">Off</button>
+                    </div>
+                    <div class="hm-setting-card">
+                      <div class="hm-setting-info">
+                        <span class="hm-setting-name">Edge Smoothing</span>
+                        <span class="hm-setting-desc">Lightweight EPX-inspired pass to gently soften jagged diagonals.</span>
+                      </div>
+                      <button class="hm-setting-toggle off" data-gfx-key="edgeSmooth" data-gfx-kind="toggle" type="button">Off</button>
+                    </div>
+                    <div class="hm-setting-card">
+                      <div class="hm-setting-info">
+                        <span class="hm-setting-name">CRT Bloom &amp; Curve</span>
+                        <span class="hm-setting-desc">Subtle phosphor bloom, gentle tube curve, corner shadow, and soft scanline wave.</span>
+                      </div>
+                      <button class="hm-setting-toggle off" data-gfx-key="crtBloomCurve" data-gfx-kind="toggle" type="button">Off</button>
+                    </div>
+                    <div class="hm-setting-card">
+                      <div class="hm-setting-info">
+                        <span class="hm-setting-name">De-dither Blend</span>
+                        <span class="hm-setting-desc">Light horizontal blend to soften SNES checkerboard dithering gradients.</span>
+                      </div>
+                      <button class="hm-setting-toggle off" data-gfx-key="dedither" data-gfx-kind="toggle" type="button">Off</button>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="hm-alm-section">
+                  <div class="hm-alm-sec-head">
+                    <span class="hm-alm-sec-title">3. Palette Refinements (Live Shader)</span>
+                  </div>
+                  <div class="hm-settings-list hm-gfx-grid">
+                    <div class="hm-setting-card">
+                      <div class="hm-setting-info">
+                        <span class="hm-setting-name">Richer Grass Greens</span>
+                        <span class="hm-setting-desc">Deepens and balances turf hues for a softer, less neon meadow look.</span>
+                      </div>
+                      <button class="hm-setting-toggle off" data-gfx-key="richGrass" data-gfx-kind="toggle" type="button">Off</button>
+                    </div>
+                    <div class="hm-setting-card">
+                      <div class="hm-setting-info">
+                        <span class="hm-setting-name">Warmer Soil &amp; Wood</span>
+                        <span class="hm-setting-desc">Adds richness to tilled earth, fences, logs, and barn timber.</span>
+                      </div>
+                      <button class="hm-setting-toggle off" data-gfx-key="warmSoilWood" data-gfx-kind="toggle" type="button">Off</button>
+                    </div>
+                    <div class="hm-setting-card">
+                      <div class="hm-setting-info">
+                        <span class="hm-setting-name">Deeper Water Blues</span>
+                        <span class="hm-setting-desc">Gives ponds, rivers, and rain blues a slightly richer depth.</span>
+                      </div>
+                      <button class="hm-setting-toggle off" data-gfx-key="deepWater" data-gfx-kind="toggle" type="button">Off</button>
+                    </div>
+                    <div class="hm-setting-card">
+                      <div class="hm-setting-info">
+                        <span class="hm-setting-name">Tame Winter Snow Glare</span>
+                        <span class="hm-setting-desc">Softens blinding pure whites into a gentle cool daylight snow tone.</span>
+                      </div>
+                      <button class="hm-setting-toggle off" data-gfx-key="tameSnow" data-gfx-kind="toggle" type="button">Off</button>
+                    </div>
+                    <div class="hm-setting-card">
+                      <div class="hm-setting-info">
+                        <span class="hm-setting-name">Auto Seasonal Grading</span>
+                        <span class="hm-setting-desc">Subtle per-season balance: fresh Spring, golden Summer, amber Autumn, crisp Winter.</span>
+                      </div>
+                      <button class="hm-setting-toggle off" data-gfx-key="autoSeasonal" data-gfx-kind="toggle" type="button">Off</button>
+                    </div>
+                  </div>
+                </section>
+              </div>
+            </section>
+
             <!-- Dev Tab Panel (Live WRAM Test Utilities) -->
             <section class="hm-tab-panel hm-dev-panel" id="hm-panel-dev" hidden>
               <div class="hm-farm-header">
@@ -513,6 +721,6 @@
     </main>
   </div>
 
-  <script type="module" src="./app.js?v=20261221a"></script>
+  <script type="module" src="./app.js?v=20261221b"></script>
 </body>
 </html>

@@ -802,6 +802,88 @@ code {
   font-weight: 700;
 }
 
+.hm-gfx-layer {
+  position: absolute;
+  pointer-events: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+}
+
+.hm-shader-canvas {
+  z-index: 4;
+  image-rendering: auto;
+}
+
+.hm-atmo-canvas {
+  z-index: 5;
+}
+
+.hm-crt-overlay {
+  z-index: 6;
+  overflow: hidden;
+}
+
+.hm-crt-overlay::before,
+.hm-crt-overlay::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hm-crt-overlay[data-scanlines="subtle"]::before {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0px,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(0, 0, 0, 0.14) 3px,
+    rgba(0, 0, 0, 0.14) 4px
+  );
+}
+
+.hm-crt-overlay[data-scanlines="medium"]::before {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0px,
+    rgba(0, 0, 0, 0) 1px,
+    rgba(0, 0, 0, 0.28) 2px,
+    rgba(0, 0, 0, 0.28) 3px
+  );
+}
+
+.hm-crt-overlay[data-grille="1"]::after {
+  background-image: repeating-linear-gradient(
+    to right,
+    rgba(255, 64, 64, 0.05) 0px,
+    rgba(64, 255, 64, 0.05) 1px,
+    rgba(64, 128, 255, 0.05) 2px,
+    rgba(0, 0, 0, 0) 3px
+  );
+}
+
+.hm-crt-overlay[data-vignette="subtle"] {
+  box-shadow: inset 0 0 85px rgba(0, 0, 0, 0.42);
+}
+
+.hm-crt-overlay[data-vignette="medium"] {
+  box-shadow: inset 0 0 135px rgba(0, 0, 0, 0.72);
+}
+
+.hm-crt-overlay[data-glow="1"] {
+  box-shadow: inset 0 0 42px rgba(255, 244, 210, 0.09);
+}
+
+.hm-crt-overlay[data-vignette="subtle"][data-glow="1"] {
+  box-shadow: inset 0 0 85px rgba(0, 0, 0, 0.42), inset 0 0 42px rgba(255, 244, 210, 0.09);
+}
+
+.hm-crt-overlay[data-vignette="medium"][data-glow="1"] {
+  box-shadow: inset 0 0 135px rgba(0, 0, 0, 0.72), inset 0 0 42px rgba(255, 244, 210, 0.09);
+}
+
 .hm-tile-target-layer {
   position: absolute;
   pointer-events: none;
@@ -3140,6 +3222,36 @@ code {
   border-color: rgba(132, 132, 181, 0.45);
   background: rgba(20, 20, 34, 0.85);
   color: #aeb0cb;
+}
+
+.hm-gfx-reset-btn {
+  margin-left: auto;
+  min-width: 96px;
+  padding: 6px 12px;
+  font-size: 0.82rem;
+}
+
+.hm-gfx-shader-note {
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: rgba(56, 36, 18, 0.78);
+  border: 1px solid rgba(255, 183, 77, 0.55);
+  color: #ffe082;
+  font-size: 0.84rem;
+}
+
+.hm-gfx-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 10px;
+}
+
+.hm-gfx-grid .hm-setting-card {
+  padding: 11px 14px;
+}
+
+.hm-gfx-grid .hm-setting-desc {
+  font-size: 0.8rem;
 }
 
 /* ── Dev Tab Panel ──────────────────────────────────────────────────────── */
