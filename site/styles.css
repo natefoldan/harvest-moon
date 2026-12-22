@@ -3210,11 +3210,27 @@ code {
   color: #aeb0cb;
 }
 
+.hm-gfx-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.hm-gfx-subhead {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #b8bde0;
+  margin-top: 6px;
+}
+
 .hm-gfx-reset-btn {
   margin-left: auto;
-  min-width: 96px;
-  padding: 6px 12px;
-  font-size: 0.82rem;
+  min-width: 112px;
+  padding: 5px 12px;
+  font-size: 0.8rem;
 }
 
 .hm-gfx-shader-note {

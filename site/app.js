@@ -61,7 +61,7 @@ import {
   loadGraphicsPrefs,
   saveGraphicsPrefs,
   GraphicsEngine,
-} from './graphics.js?v=20261221d';
+} from './graphics.js?v=20261222a';
 
 const els = {
   appShell: document.getElementById('app-shell'),
@@ -160,7 +160,6 @@ const els = {
   tabAlmanac: document.getElementById('hm-tab-almanac'),
   tabAchievements: document.getElementById('hm-tab-achievements'),
   tabSettings: document.getElementById('hm-tab-settings'),
-  tabGraphics: document.getElementById('hm-tab-graphics'),
   tabDev: document.getElementById('hm-tab-dev'),
   btnJournalClose: document.getElementById('hm-btn-journal-close'),
   panelTasks: document.getElementById('hm-panel-tasks'),
@@ -172,10 +171,8 @@ const els = {
   panelAlmanac: document.getElementById('hm-panel-almanac'),
   panelAchievements: document.getElementById('hm-panel-achievements'),
   panelSettings: document.getElementById('hm-panel-settings'),
-  panelGraphics: document.getElementById('hm-panel-graphics'),
   panelDev: document.getElementById('hm-panel-dev'),
   settingsTitle: document.getElementById('hm-settings-title'),
-  graphicsTitle: document.getElementById('hm-graphics-title'),
   btnGfxReset: document.getElementById('hm-btn-gfx-reset'),
   gfxShaderNote: document.getElementById('hm-gfx-shader-note'),
   jsubActive: document.getElementById('hm-jsub-active'),
@@ -680,14 +677,12 @@ function renderStaticSnesMenuLabels() {
   romUi.setText(els.tabAlmanac, 'Almanac', { color: activeJournalTab === 'almanac' ? '#FFE66D' : '#C8C8E8', scale: 2 });
   romUi.setText(els.tabAchievements, 'Milestones', { color: activeJournalTab === 'achievements' ? '#FFE66D' : '#C8C8E8', scale: 2 });
   romUi.setText(els.tabSettings, 'Settings', { color: activeJournalTab === 'settings' ? '#FFE66D' : '#C8C8E8', scale: 2 });
-  romUi.setText(els.tabGraphics, 'Graphics', { color: activeJournalTab === 'graphics' ? '#FFE66D' : '#C8C8E8', scale: 2 });
   romUi.setText(els.tabDev, 'Dev', { color: activeJournalTab === 'dev' ? '#FFE66D' : '#FFB74D', scale: 2 });
   romUi.setText(els.btnJournalClose, 'Close', { color: '#FFFFFF', scale: 2 });
   romUi.setText(els.berriesTitle, 'Power Berries', { color: '#FFE66D', scale: 2 });
   romUi.setText(els.farmTitle, 'Farm Overview', { color: '#FFE66D', scale: 2 });
   romUi.setText(els.townsfolkTitle, 'Townsfolk', { color: '#FFE66D', scale: 2 });
   romUi.setText(els.achTitle, 'Milestones', { color: '#FFE66D', scale: 2 });
-  romUi.setText(els.graphicsTitle, 'Graphics (Temp)', { color: '#FFE66D', scale: 2 });
   romUi.setText(els.devTitle, 'Dev Tools', { color: '#FFB74D', scale: 2 });
 
   romUi.setText(els.stepsLabel, 'Checklist', { color: '#FFE66D', scale: 1 });
@@ -833,6 +828,7 @@ function renderSettingsView() {
   els.btnMusicMute.classList.toggle('off', !musicMuted);
 
   syncDangerButtonsUI();
+  renderGraphicsView();
   renderQuickSaveSlotsUI();
 }
 
@@ -1004,7 +1000,7 @@ function renderQuickSaveSlotsUI() {
 // Tabbed Main Menu (TAB / ESC): Journal, Townsfolk, Player, Calendar, Overview, Power Berries, Milestones, Almanac, Settings (+ Dev via ?dev=1)
 // ============================================================================
 const JOURNAL_TABS = [
-  'tasks', 'townsfolk', 'player', 'calendar', 'farm', 'berries', 'achievements', 'almanac', 'settings', 'graphics',
+  'tasks', 'townsfolk', 'player', 'calendar', 'farm', 'berries', 'achievements', 'almanac', 'settings',
   ...(DEV_MODE_ENABLED ? ['dev'] : []),
 ];
 
@@ -1026,7 +1022,6 @@ function setJournalTab(tabId, { userInitiated = false } = {}) {
   els.panelAlmanac.hidden = tabId !== 'almanac';
   els.panelAchievements.hidden = tabId !== 'achievements';
   els.panelSettings.hidden = tabId !== 'settings';
-  els.panelGraphics.hidden = tabId !== 'graphics';
   els.panelDev.hidden = tabId !== 'dev';
   els.btnOptions.classList.toggle('active', menuState === 'journal' && tabId === 'settings');
   renderStaticSnesMenuLabels();
@@ -1039,19 +1034,18 @@ function setJournalTab(tabId, { userInitiated = false } = {}) {
   if (tabId === 'almanac') renderAlmanacView();
   if (tabId === 'achievements') renderAchievementsView();
   if (tabId === 'settings') renderSettingsView();
-  if (tabId === 'graphics') renderGraphicsView();
   if (tabId === 'dev') renderDevView();
 }
 
 function renderGraphicsView() {
-  if (!els.panelGraphics) return;
+  if (!els.panelSettings) return;
   const shaderOk = graphicsEngine.isShaderSupported();
   if (els.gfxShaderNote) els.gfxShaderNote.hidden = shaderOk;
   const shaderKeys = new Set([
     'sharpBilinear', 'crtBloomCurve',
     'richGrass', 'warmSoilWood', 'deepWater', 'tameSnow', 'autoSeasonal',
   ]);
-  for (const btn of els.panelGraphics.querySelectorAll('[data-gfx-key]')) {
+  for (const btn of els.panelSettings.querySelectorAll('[data-gfx-key]')) {
     const key = btn.dataset.gfxKey;
     const kind = btn.dataset.gfxKind;
     const val = graphicsPrefs[key];
@@ -2993,18 +2987,13 @@ function getFocusableElementsForContext(ctx) {
   if (ctx === 'settings') {
     return Array.from(
       els.panelSettings.querySelectorAll(
-        '#hm-btn-keybinds, #hm-btn-summary-toggle, #hm-btn-sprint-toggle, #hm-btn-target-toggle, #hm-vol-master, #hm-btn-music-mute, .hm-qsave-btn:not(:disabled), #hm-btn-reset-progress, #hm-btn-wipe-all',
+        '#hm-btn-keybinds, #hm-btn-summary-toggle, #hm-btn-sprint-toggle, #hm-btn-target-toggle, #hm-vol-master, #hm-btn-music-mute, .hm-qsave-btn:not(:disabled), #hm-btn-gfx-reset, [data-gfx-key]:not(:disabled), #hm-btn-reset-progress, #hm-btn-wipe-all',
       ),
     ).filter((el) => !el.hidden && el.offsetParent !== null);
   }
   if (ctx === 'keybinds') {
     return Array.from(
       els.keybindsMenu.querySelectorAll('.hm-bind-btn:not(:disabled), #hm-btn-kb-reset, #hm-btn-kb-back'),
-    ).filter((el) => !el.hidden && el.offsetParent !== null);
-  }
-  if (ctx === 'graphics') {
-    return Array.from(
-      els.panelGraphics.querySelectorAll('#hm-btn-gfx-reset, [data-gfx-key]:not(:disabled)'),
     ).filter((el) => !el.hidden && el.offsetParent !== null);
   }
   if (ctx === 'dev') {
@@ -3292,17 +3281,6 @@ function pollUiGamepadShortcut() {
           }
         } else if (!curEl?.classList?.contains('hm-pad-focus')) {
           // Ensure visible focus when first landing on Settings via controller
-        }
-      } else if (activeJournalTab === 'graphics') {
-        if (repDir === 'down' || repDir === 'right') {
-          const cur = padFocusIdxByContext.graphics ?? -1;
-          setPadFocusIndex('graphics', cur + 1);
-        } else if (repDir === 'up' || repDir === 'left') {
-          const cur = padFocusIdxByContext.graphics ?? 0;
-          setPadFocusIndex('graphics', cur - 1);
-        } else if (confirm && !uiPadPrevConfirm) {
-          const target = getFocusedPadElement('graphics');
-          if (target) target.click();
         }
       } else if (activeJournalTab === 'dev') {
         if (repDir === 'down' || repDir === 'right') {
@@ -3623,8 +3601,8 @@ function toggleTileTarget() {
 }
 els.btnHmTargetToggle?.addEventListener('click', toggleTileTarget);
 
-if (els.panelGraphics) {
-  for (const btn of els.panelGraphics.querySelectorAll('[data-gfx-key]')) {
+if (els.panelSettings) {
+  for (const btn of els.panelSettings.querySelectorAll('[data-gfx-key]')) {
     btn.addEventListener('click', () => {
       const key = btn.dataset.gfxKey;
       const kind = btn.dataset.gfxKind;
@@ -3701,6 +3679,7 @@ function clearDangerConfirm() {
     pendingDangerTimer = null;
   }
   syncDangerButtonsUI();
+  renderGraphicsView();
 }
 
 function syncDangerButtonsUI() {
@@ -3801,6 +3780,7 @@ function armDangerButton(action) {
   clearDangerConfirm();
   pendingDangerAction = action;
   syncDangerButtonsUI();
+  renderGraphicsView();
   pendingDangerTimer = setTimeout(() => {
     clearDangerConfirm();
   }, 4000);
